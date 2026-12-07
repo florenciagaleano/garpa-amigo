@@ -345,6 +345,35 @@ describe('columnas protegidas', () => {
   });
 });
 
+describe('saldos calculados en la base', () => {
+  it('los saldos de cada moneda suman cero y un extraño no ve nada', async () => {
+    await as(users.juan,
+      `insert into settlements (id, group_id, from_participant, to_participant, currency, amount_cents, paid_on, created_by_user)
+       values ($1, $2, $3, $4, 'ARS', 50000, '2026-12-07', $5)`,
+      [randomUUID(), groupId, pJuan, pFlor, users.juan]);
+    const rows = await as<{ participant_id: string; currency: string; paid: string; owed: string; sent: string; received: string }>(
+      users.barbi, 'select * from public.group_balances($1)', [groupId]);
+    expect(rows.length).toBeGreaterThan(0);
+    const total = rows.reduce((a, r) => a + Number(r.paid) - Number(r.owed) + Number(r.sent) - Number(r.received), 0);
+    expect(total).toBe(0);
+    const juan = rows.find((r) => r.participant_id === pJuan)!;
+    expect(Number(juan.sent)).toBe(50000);
+    expect(await as(users.extrano, 'select * from public.group_balances($1)', [groupId])).toEqual([]);
+    const totals = await as<{ category: string }>(users.barbi, 'select * from public.group_totals($1)', [groupId]);
+    expect(totals.map((t) => t.category)).toContain('comida');
+  });
+
+  it('los gastos borrados no cuentan', async () => {
+    const before = await as<{ total: string }>(users.juan, 'select sum(total) total from public.group_totals($1)', [groupId]);
+    const e = expense({ amount_cents: 300, payers: [{ participant_id: pFlor, amount_cents: 300 }],
+      splits: [{ participant_id: pFlor, input_value: 1, owed_cents: 300 }] });
+    await saveExpense(users.juan, e);
+    await as(users.juan, 'select public.set_expense_deleted($1, true)', [e.id]);
+    const after = await as<{ total: string }>(users.juan, 'select sum(total) total from public.group_totals($1)', [groupId]);
+    expect(after[0]!.total).toBe(before[0]!.total);
+  });
+});
+
 describe('límite de intentos', () => {
   it('bloquea crear más de 20 grupos por hora', async () => {
     const spam = randomUUID();

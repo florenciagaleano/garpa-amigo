@@ -5,6 +5,25 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 
 ## [Sin publicar]
 
+## [0.3.0] - 2026-12-07
+
+### Agregado
+- Pantalla del grupo con tres pestañas: Gastos, Saldos y Personas. Arriba, tu saldo en pesos y en dólares.
+- Cargar gasto en pocos toques: monto, qué fue y Guardar. Por defecto paga quien carga y se divide entre todos en partes iguales.
+- División por montos, porcentajes o partes, varios pagadores y gastos en pesos o dólares (cada moneda por separado, sin conversión).
+- Categoría sugerida según la descripción (por ejemplo "Super" → Súper).
+- Editar, borrar y restaurar gastos, con historial de quién lo cargó y qué cambió.
+- Saldos: quién le paga a quién con la menor cantidad de transferencias, cuánto puso cada uno y totales por categoría.
+- Registrar pagos entre personas (también pagos parciales) y borrarlos.
+- Personas: sumar, cambiar nombre, alias o CBU, email, "cuenta como" (por ejemplo una pareja cuenta como 2) y sacar del grupo sin perder sus gastos.
+- Tiempo real: si otra persona carga o edita algo, la pantalla se actualiza sola.
+- Lista "Mis grupos" y pantalla para crear un grupo.
+- Base de datos: cálculo de saldos y totales en el servidor (`group_balances`, `group_totals`), respetando los permisos de cada persona.
+- Tests nuevos para el formulario de gastos, los saldos y el historial (102 en total).
+
+### Pendiente
+- Fotos de tickets (queda para más adelante).
+
 ## [0.2.2] - 2026-12-07
 
 ### Cambiado

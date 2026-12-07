@@ -103,6 +103,73 @@ export function computeBalances(
     }
   }
 
-  // Orden fijo: pesos primero.
-  return [...byCurrency.values()].sort((a, b) => (a.currency === 'ARS' ? -1 : b.currency === 'ARS' ? 1 : 0));
+  return sortCurrencies([...byCurrency.values()]);
+}
+
+/** Orden fijo: pesos primero. */
+function sortCurrencies(list: CurrencySummary[]): CurrencySummary[] {
+  return list.sort((a, b) => (a.currency === 'ARS' ? -1 : b.currency === 'ARS' ? 1 : 0));
+}
+
+export interface BalanceRow {
+  participant_id: ParticipantId;
+  currency: Currency;
+  paid: number | string;
+  owed: number | string;
+  sent: number | string;
+  received: number | string;
+}
+
+export interface TotalRow {
+  currency: Currency;
+  category: string;
+  total: number | string;
+}
+
+/**
+ * Arma los resúmenes por moneda a partir de las sumas que calcula la base
+ * (funciones group_balances y group_totals). Postgres devuelve bigint como texto.
+ */
+export function summariesFromRows(
+  participantIds: ParticipantId[],
+  balanceRows: BalanceRow[],
+  totalRows: TotalRow[],
+): CurrencySummary[] {
+  const map = new Map<Currency, CurrencySummary>();
+  const get = (c: Currency) => {
+    let s = map.get(c);
+    if (!s) {
+      s = {
+        currency: c,
+        totalSpentCents: 0,
+        byCategory: {},
+        people: participantIds.map((id) => ({
+          participantId: id, paidCents: 0, owedCents: 0, sentCents: 0, receivedCents: 0, balanceCents: 0,
+        })),
+      };
+      map.set(c, s);
+    }
+    return s;
+  };
+  for (const r of balanceRows) {
+    const s = get(r.currency);
+    let p = s.people.find((x) => x.participantId === r.participant_id);
+    if (!p) {
+      // Persona archivada que todavía tiene movimientos: igual cuenta.
+      p = { participantId: r.participant_id, paidCents: 0, owedCents: 0, sentCents: 0, receivedCents: 0, balanceCents: 0 };
+      s.people.push(p);
+    }
+    p.paidCents = Number(r.paid);
+    p.owedCents = Number(r.owed);
+    p.sentCents = Number(r.sent);
+    p.receivedCents = Number(r.received);
+    p.balanceCents = p.paidCents - p.owedCents + p.sentCents - p.receivedCents;
+  }
+  for (const t of totalRows) {
+    const s = get(t.currency);
+    const v = Number(t.total);
+    s.totalSpentCents += v;
+    s.byCategory[t.category as Category | 'sin_categoria'] = v;
+  }
+  return sortCurrencies([...map.values()]);
 }
