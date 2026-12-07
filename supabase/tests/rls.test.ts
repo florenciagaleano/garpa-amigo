@@ -1,0 +1,359 @@
+/**
+ * Tests de seguridad (RLS) contra las migraciones reales, en un Postgres embebido (PGlite).
+ * Simula lo mínimo de Supabase: roles anon/authenticated, auth.users y auth.uid().
+ */
+import { PGlite } from '@electric-sql/pglite';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+const SUPABASE_SHIM = `
+  create role anon nologin;
+  create role authenticated nologin;
+  create role service_role nologin bypassrls;
+  create schema auth;
+  create table auth.users (id uuid primary key, email text, is_anonymous boolean not null default true);
+  create function auth.uid() returns uuid language sql stable as
+    $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  grant usage on schema auth to anon, authenticated;
+  grant execute on function auth.uid() to anon, authenticated;
+`;
+
+let db: PGlite;
+
+const users = {
+  flor: randomUUID(), // crea el grupo
+  barbi: randomUUID(), // entra con link "solo ver"
+  juan: randomUUID(), // entra con link "puede cargar"
+  extrano: randomUUID(), // no tiene ningún link
+};
+
+/** Ejecuta `sql` como el usuario dado (o sin sesión si es null). */
+async function as<T = Record<string, unknown>>(user: string | null, sql: string, params: unknown[] = []) {
+  await db.exec('reset role');
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [user ?? '']);
+  await db.exec(user ? 'set role authenticated' : 'set role anon');
+  try {
+    return (await db.query<T>(sql, params)).rows;
+  } finally {
+    await db.exec('reset role');
+  }
+}
+
+async function admin<T = Record<string, unknown>>(sql: string, params: unknown[] = []) {
+  await db.exec('reset role');
+  return (await db.query<T>(sql, params)).rows;
+}
+
+let groupId: string;
+let editorToken: string;
+let viewerToken: string;
+let pFlor: string;
+let pBarbi: string;
+let pJuan: string;
+
+function expense(over: Record<string, unknown> = {}) {
+  return {
+    id: randomUUID(),
+    group_id: groupId,
+    description: 'Asado',
+    category: 'comida',
+    spent_on: '2026-12-07',
+    currency: 'ARS',
+    amount_cents: 900000,
+    split_type: 'iguales',
+    payers: [{ participant_id: pFlor, amount_cents: 900000 }],
+    splits: [
+      { participant_id: pFlor, input_value: 1, owed_cents: 300000 },
+      { participant_id: pBarbi, input_value: 1, owed_cents: 300000 },
+      { participant_id: pJuan, input_value: 1, owed_cents: 300000 },
+    ],
+    ...over,
+  };
+}
+
+const saveExpense = (user: string, e: object) =>
+  as<{ save_expense: string }>(user, 'select public.save_expense($1::jsonb)', [JSON.stringify(e)]);
+
+beforeAll(async () => {
+  db = new PGlite();
+  await db.exec(SUPABASE_SHIM);
+  const dir = join(__dirname, '..', 'migrations');
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
+    await db.exec(readFileSync(join(dir, f), 'utf8'));
+  }
+  for (const id of Object.values(users)) await admin('insert into auth.users (id) values ($1)', [id]);
+
+  const [g] = await as<{ create_group: string }>(
+    users.flor,
+    `select public.create_group('Bariloche', 'viaje', '🏔️', 'ARS', array['Flor','Barbi','Juan'], 'Flor')`,
+  );
+  groupId = g!.create_group;
+  const links = await as<{ kind: string; token: string }>(users.flor, 'select kind, token from share_links');
+  editorToken = links.find((l) => l.kind === 'editor')!.token;
+  viewerToken = links.find((l) => l.kind === 'viewer')!.token;
+  const ps = await as<{ id: string; name: string }>(users.flor, 'select id, name from participants');
+  pFlor = ps.find((p) => p.name === 'Flor')!.id;
+  pBarbi = ps.find((p) => p.name === 'Barbi')!.id;
+  pJuan = ps.find((p) => p.name === 'Juan')!.id;
+  await as(users.flor, `insert into participant_contacts (participant_id, alias_cbu) values ($1, 'flor.mp')`, [pFlor]);
+  await saveExpense(users.flor, expense({ description: 'Cabaña' }));
+
+  await as(users.juan, 'select * from public.join_group($1)', [editorToken]);
+  await as(users.barbi, 'select * from public.join_group($1)', [viewerToken]);
+}, 60_000);
+
+describe('crear grupo', () => {
+  it('crea dueño, participantes con colores distintos y dos links largos', async () => {
+    const [m] = await as<{ role: string; participant_id: string }>(
+      users.flor,
+      'select role, participant_id from group_members where user_id = $1',
+      [users.flor],
+    );
+    expect(m).toEqual({ role: 'owner', participant_id: pFlor });
+    const colors = await as<{ color: string }>(users.flor, 'select color from participants');
+    expect(new Set(colors.map((c) => c.color)).size).toBe(3);
+    expect(editorToken).toMatch(/^[0-9a-f]{64}$/);
+    expect(editorToken).not.toBe(viewerToken);
+  });
+
+  it('asigna 12 colores distintos antes de repetir', async () => {
+    const names = Array.from({ length: 12 }, (_, i) => `'P${i}'`).join(',');
+    const [g] = await as<{ create_group: string }>(
+      users.extrano,
+      `select public.create_group('Colores', 'otro', '', 'ARS', array[${names}])`,
+    );
+    const colors = await admin<{ color: string }>('select color from participants where group_id = $1', [g!.create_group]);
+    expect(new Set(colors.map((c) => c.color)).size).toBe(12);
+  });
+});
+
+describe('sin link no se ve nada', () => {
+  it('un extraño no ve el grupo ni sus datos', async () => {
+    // Control: los datos existen (si no, el test pasaría sin probar nada).
+    expect((await admin('select * from expenses where group_id = $1', [groupId])).length).toBeGreaterThan(0);
+    expect((await admin('select * from expense_payers')).length).toBeGreaterThan(0);
+    expect(await as(users.extrano, 'select * from expense_payers')).toEqual([]);
+    expect(await as(users.extrano, 'select * from expense_splits')).toEqual([]);
+    for (const t of ['groups where id = $1', 'participants where group_id = $1', 'expenses where group_id = $1',
+      'group_members where group_id = $1', 'share_links where group_id = $1', 'audit_log where group_id = $1']) {
+      expect(await as(users.extrano, `select * from ${t}`, [groupId])).toEqual([]);
+    }
+    expect(await as(users.extrano, 'select * from participant_contacts')).toEqual([]);
+  });
+
+  it('un extraño no puede cargar gastos ni personas', async () => {
+    await expect(saveExpense(users.extrano, expense())).rejects.toThrow('permiso');
+    await expect(
+      as(users.extrano, `insert into participants (group_id, name) values ($1, 'Intruso')`, [groupId]),
+    ).rejects.toThrow();
+  });
+
+  it('sin sesión (rol anon) no hay acceso a ninguna tabla', async () => {
+    await expect(as(null, 'select * from groups')).rejects.toThrow(/permission denied/);
+    await expect(as(null, 'select * from public.join_group($1)', [editorToken])).rejects.toThrow(/permission denied/);
+  });
+
+  it('un link inválido da un mensaje claro', async () => {
+    await expect(as(users.extrano, 'select * from public.join_group($1)', ['x'.repeat(64)])).rejects.toThrow(
+      'no es válido',
+    );
+  });
+});
+
+describe('link "puede cargar"', () => {
+  it('Juan entra como editor y puede cargar un gasto', async () => {
+    const [m] = await as<{ role: string }>(users.juan, 'select role from group_members where user_id = $1', [users.juan]);
+    expect(m!.role).toBe('editor');
+    const e = expense();
+    await saveExpense(users.juan, e);
+    const rows = await as(users.juan, 'select * from expenses where id = $1', [e.id]);
+    expect(rows).toHaveLength(1);
+  });
+
+  it('reenviar el mismo gasto (offline) no lo duplica y queda en el historial', async () => {
+    const e = expense({ description: 'Nafta' });
+    await saveExpense(users.juan, e);
+    await saveExpense(users.juan, { ...e, description: 'Nafta ida' });
+    const rows = await as<{ description: string; version: number }>(
+      users.juan, 'select description, version from expenses where id = $1', [e.id]);
+    expect(rows).toEqual([{ description: 'Nafta ida', version: 2 }]);
+    const payers = await as(users.juan, 'select * from expense_payers where expense_id = $1', [e.id]);
+    expect(payers).toHaveLength(1);
+    const hist = await as<{ action: string }>(users.juan,
+      'select action from audit_log where entity_id = $1 order by id', [e.id]);
+    expect(hist.map((h) => h.action)).toEqual(['crear', 'editar']);
+  });
+
+  it('rechaza gastos cuyas partes no suman el total', async () => {
+    await expect(
+      saveExpense(users.juan, expense({ payers: [{ participant_id: pFlor, amount_cents: 1 }] })),
+    ).rejects.toThrow('no suma el total');
+    await expect(
+      saveExpense(users.juan, expense({
+        splits: [{ participant_id: pFlor, input_value: 1, owed_cents: 1 }],
+      })),
+    ).rejects.toThrow('no suma el total');
+  });
+
+  it('rechaza personas de otro grupo', async () => {
+    const [other] = await admin<{ id: string }>(`select id from participants where name = 'P0'`);
+    await expect(
+      saveExpense(users.juan, expense({
+        payers: [{ participant_id: other!.id, amount_cents: 900000 }],
+      })),
+    ).rejects.toThrow('no son de este grupo');
+  });
+
+  it('un editor no puede mover un gasto a otro grupo', async () => {
+    const e = expense();
+    await saveExpense(users.juan, e);
+    const [g2] = await as<{ create_group: string }>(users.juan,
+      `select public.create_group('Mío', 'otro', '', 'ARS', array['Juan'], 'Juan')`);
+    const [pj] = await as<{ id: string }>(users.juan, 'select id from participants where group_id = $1', [g2!.create_group]);
+    await expect(saveExpense(users.juan, {
+      ...e, group_id: g2!.create_group,
+      payers: [{ participant_id: pj!.id, amount_cents: 900000 }],
+      splits: [{ participant_id: pj!.id, input_value: 1, owed_cents: 900000 }],
+    })).rejects.toThrow('otro grupo');
+  });
+
+  it('un editor ve el alias pero no puede regenerar links', async () => {
+    expect(await as(users.juan, 'select alias_cbu from participant_contacts')).toEqual([{ alias_cbu: 'flor.mp' }]);
+    await expect(as(users.juan, `select public.regenerate_link($1, 'editor')`, [groupId])).rejects.toThrow(
+      'Solo quien creó',
+    );
+  });
+});
+
+describe('link "solo ver"', () => {
+  it('Barbi entra como viewer y ve los gastos', async () => {
+    const [m] = await as<{ role: string }>(users.barbi, 'select role from group_members where user_id = $1', [users.barbi]);
+    expect(m!.role).toBe('viewer');
+    expect((await as(users.barbi, 'select * from expenses where group_id = $1', [groupId])).length).toBeGreaterThan(0);
+  });
+
+  it('no puede modificar nada', async () => {
+    await expect(saveExpense(users.barbi, expense())).rejects.toThrow('permiso');
+    await expect(
+      as(users.barbi, `insert into participants (group_id, name) values ($1, 'Otra')`, [groupId]),
+    ).rejects.toThrow();
+    await expect(
+      as(users.barbi,
+        `insert into settlements (id, group_id, from_participant, to_participant, currency, amount_cents, paid_on, created_by_user)
+         values ($1, $2, $3, $4, 'ARS', 100, '2026-12-07', $5)`,
+        [randomUUID(), groupId, pBarbi, pFlor, users.barbi]),
+    ).rejects.toThrow();
+    const [e] = await as<{ id: string }>(users.barbi, 'select id from expenses limit 1');
+    await expect(as(users.barbi, 'select public.set_expense_deleted($1, true)', [e!.id])).rejects.toThrow('permiso');
+    // UPDATE sin permiso: no falla pero no cambia ninguna fila.
+    await as(users.barbi, `update groups set name = 'Hackeado' where id = $1`, [groupId]);
+    const [g] = await admin<{ name: string }>('select name from groups where id = $1', [groupId]);
+    expect(g!.name).toBe('Bariloche');
+  });
+
+  it('no ve los links ni los alias, salvo que el creador lo permita', async () => {
+    expect(await as(users.barbi, 'select * from share_links')).toEqual([]);
+    expect(await as(users.barbi, 'select * from participant_contacts')).toEqual([]);
+    await as(users.flor, 'update groups set share_contacts_with_viewers = true where id = $1', [groupId]);
+    expect(await as(users.barbi, 'select alias_cbu from participant_contacts')).toEqual([{ alias_cbu: 'flor.mp' }]);
+    await as(users.flor, 'update groups set share_contacts_with_viewers = false where id = $1', [groupId]);
+  });
+
+  it('puede elegir "Soy Barbi"', async () => {
+    await as(users.barbi, 'select public.claim_participant($1, $2)', [groupId, pBarbi]);
+    const [m] = await as<{ participant_id: string }>(users.barbi,
+      'select participant_id from group_members where user_id = $1', [users.barbi]);
+    expect(m!.participant_id).toBe(pBarbi);
+  });
+
+  it('un link nunca baja el permiso, pero sí lo sube', async () => {
+    const [r1] = await as<{ role: string }>(users.juan, 'select * from public.join_group($1)', [viewerToken]);
+    expect(r1!.role).toBe('editor');
+    const tmp = randomUUID();
+    await admin('insert into auth.users (id) values ($1)', [tmp]);
+    await as(tmp, 'select * from public.join_group($1)', [viewerToken]);
+    const [r2] = await as<{ role: string }>(tmp, 'select * from public.join_group($1)', [editorToken]);
+    expect(r2!.role).toBe('editor');
+  });
+});
+
+describe('regenerar link', () => {
+  it('el link viejo deja de funcionar y se puede sacar a quienes entraron con él', async () => {
+    const intruso = randomUUID();
+    await admin('insert into auth.users (id) values ($1)', [intruso]);
+    const [g] = await as<{ create_group: string }>(users.flor,
+      `select public.create_group('Casa', 'casa', '', 'ARS', array['Flor'], 'Flor')`);
+    const [l] = await as<{ token: string }>(users.flor,
+      `select token from share_links where group_id = $1 and kind = 'editor' and revoked_at is null`, [g!.create_group]);
+    await as(intruso, 'select * from public.join_group($1)', [l!.token]);
+    expect(await as(intruso, 'select id from groups where id = $1', [g!.create_group])).toHaveLength(1);
+
+    const [n] = await as<{ regenerate_link: string }>(users.flor,
+      `select public.regenerate_link($1, 'editor', true)`, [g!.create_group]);
+    expect(n!.regenerate_link).not.toBe(l!.token);
+    await expect(as(intruso, 'select * from public.join_group($1)', [l!.token])).rejects.toThrow('no es válido');
+    expect(await as(intruso, 'select id from groups where id = $1', [g!.create_group])).toEqual([]);
+  });
+});
+
+describe('grupo finalizado = solo lectura', () => {
+  it('nadie puede cargar ni editar', async () => {
+    const [g] = await as<{ create_group: string }>(users.flor,
+      `select public.create_group('Cerrado', 'salida', '', 'ARS', array['Flor'], 'Flor')`);
+    const gid = g!.create_group;
+    const [p] = await as<{ id: string }>(users.flor, 'select id from participants where group_id = $1', [gid]);
+    await admin(`update groups set status = 'finalizado' where id = $1`, [gid]);
+    await expect(saveExpense(users.flor, {
+      ...expense(), group_id: gid,
+      payers: [{ participant_id: p!.id, amount_cents: 900000 }],
+      splits: [{ participant_id: p!.id, input_value: 1, owed_cents: 900000 }],
+    })).rejects.toThrow('permiso');
+    await as(users.flor, `update groups set name = 'Otro' where id = $1`, [gid]);
+    const [row] = await admin<{ name: string }>('select name from groups where id = $1', [gid]);
+    expect(row!.name).toBe('Cerrado');
+  });
+});
+
+describe('columnas protegidas', () => {
+  it('nadie se puede hacer superadmin, premium ni cambiar el dueño', async () => {
+    await expect(as(users.flor, 'update profiles set is_superadmin = true where id = $1', [users.flor]))
+      .rejects.toThrow(/permission denied/);
+    await expect(as(users.flor, 'update groups set is_premium = true where id = $1', [groupId]))
+      .rejects.toThrow(/permission denied/);
+    await expect(as(users.flor, 'update groups set owner_id = $2 where id = $1', [groupId, users.juan]))
+      .rejects.toThrow(/permission denied/);
+    await expect(as(users.flor, 'update groups set status = $2 where id = $1', [groupId, 'finalizado']))
+      .rejects.toThrow(/permission denied/);
+  });
+
+  it('cada uno ve solo su perfil; los límites de intentos son invisibles', async () => {
+    const rows = await as<{ id: string }>(users.flor, 'select id from profiles');
+    expect(rows.map((r) => r.id)).toEqual([users.flor]);
+    await expect(as(users.flor, 'select * from rate_limits')).rejects.toThrow(/permission denied/);
+    await expect(as(users.flor, 'select public.check_rate_limit($1, 1, $2)', ['x', '1 hour']))
+      .rejects.toThrow(/permission denied/);
+  });
+
+  it('la métrica viral registra por qué link llegó cada uno', async () => {
+    const [p] = await admin<{ acquired_via: string; acquired_via_group_id: string }>(
+      'select acquired_via, acquired_via_group_id from profiles where id = $1', [users.barbi]);
+    expect(p).toEqual({ acquired_via: 'link_compartido', acquired_via_group_id: groupId });
+    const [f] = await admin<{ acquired_via: string }>('select acquired_via from profiles where id = $1', [users.flor]);
+    expect(f!.acquired_via).toBe('directo');
+  });
+});
+
+describe('límite de intentos', () => {
+  it('bloquea crear más de 20 grupos por hora', async () => {
+    const spam = randomUUID();
+    await admin('insert into auth.users (id) values ($1)', [spam]);
+    for (let i = 0; i < 20; i++) {
+      await as(spam, `select public.create_group('G${i}', 'otro', '', 'ARS', array['A'])`);
+    }
+    await expect(as(spam, `select public.create_group('G21', 'otro', '', 'ARS', array['A'])`)).rejects.toThrow(
+      'Demasiados intentos',
+    );
+  });
+});

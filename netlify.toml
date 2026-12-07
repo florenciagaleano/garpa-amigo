@@ -1,0 +1,48 @@
+# Deploy en Netlify: automático desde main y deploy preview en cada pull request.
+# Netlify detecta Next.js y usa su runtime oficial automáticamente.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"
+
+# ---------- Headers de seguridad ----------
+# CSP preparada para Supabase y PostHog. Cuando se sumen anuncios (AdSense),
+# agregar sus dominios acá (ver README, sección "Anuncios").
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = """\
+      default-src 'self'; \
+      script-src 'self' 'unsafe-inline' https://us-assets.i.posthog.com; \
+      style-src 'self' 'unsafe-inline'; \
+      img-src 'self' data: blob: https://*.supabase.co; \
+      font-src 'self' data:; \
+      connect-src 'self' https://*.supabase.co wss://*.supabase.co https://us.i.posthog.com https://us-assets.i.posthog.com; \
+      worker-src 'self' blob:; \
+      manifest-src 'self'; \
+      frame-ancestors 'none'; \
+      base-uri 'self'; \
+      form-action 'self'; \
+      object-src 'none'; \
+      upgrade-insecure-requests"""
+    Strict-Transport-Security = "max-age=63072000; includeSubDomains; preload"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(self), microphone=(), geolocation=(), payment=()"
+    Cross-Origin-Opener-Policy = "same-origin"
+
+# Los links de invitación nunca se mandan como "referer" a otros sitios.
+[[headers]]
+  for = "/u/*"
+  [headers.values]
+    Referrer-Policy = "no-referrer"
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/g/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"

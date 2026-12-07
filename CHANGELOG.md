@@ -5,6 +5,22 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 
 ## [Sin publicar]
 
+## [0.2.0] - 2026-12-07
+
+### Agregado
+- Base de la app con Next.js 16, TypeScript y Tailwind, con la paleta celeste y los 12 colores de personas.
+- Base de datos en Supabase (`supabase/migrations`): grupos, personas, gastos, pagos, links, historial, notificaciones y tablas preparadas para premium y pagos futuros.
+- Seguridad: reglas RLS en todas las tablas, columnas protegidas (nadie se hace dueño, premium ni superadmin), grupos finalizados de solo lectura, límite de intentos al crear grupos, entrar por link y cargar gastos.
+- 23 tests de seguridad que corren las migraciones reales en un Postgres embebido.
+- Entrar sin registrarse: cuentas anónimas de Supabase.
+- Links para compartir: link principal "puede cargar" y link "solo ver", con QR, regeneración y "¿Quién sos?".
+- Colores de personas asignados al azar sin repetir.
+- Analítica con PostHog sin cookies y sin datos personales (los tokens se borran de las URLs).
+- Versión en el pie de página ("Hecho por Flor · v0.2.0") y meta tag de autora.
+- `netlify.toml` con headers de seguridad (CSP, HSTS, X-Frame-Options, Referrer-Policy).
+- CI en GitHub Actions (tipos, tests, `npm audit`, build) y Dependabot.
+- Validación de entradas con zod, incluidas las fotos (tipo y tamaño).
+
 ## [0.1.0] - 2026-12-07
 
 ### Agregado

@@ -10,3 +10,7 @@ coverage/
 .env
 .env.*
 !.env.example
+
+# Herramientas locales
+.claude/
+*.tsbuildinfo

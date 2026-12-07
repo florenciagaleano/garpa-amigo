@@ -135,6 +135,7 @@ erDiagram
 | `group_id` | uuid | |
 | `name` | text (1–40) | único dentro del grupo |
 | `default_shares` | int default 1000 | "partes" en milésimas: pareja = 2000 |
+| `color` | text | clave de la paleta de personas (`coral`, `azul`…). Se asigna al azar entre los no usados del grupo; si hay más de 12 personas se repite el menos usado. **A futuro (premium):** elegible por la persona. |
 | `sort_order` | int | desempates de redondeo y orden en pantalla |
 | `archived_at` | timestamptz null | no se borra si tiene movimientos, se archiva |
 | `created_at` | | |
@@ -305,3 +306,12 @@ types.ts        tipos de dominio compartidos con zod (validación cliente + serv
 3. ~~Premium~~ **Decidido: sin premium por ahora.** Todo gratis y liberado, sin candados, sin página de precios y sin anuncios. Solo quedan en la base las columnas `is_premium` (sin uso) para no tener que migrar si algún día se cobra.
    **A futuro**, el premium va a incluir: descargar el PDF y los links para compartir el grupo. (Se programa todo de forma que después se pueda poner el candado en esas dos funciones sin rehacer nada.)
 4. **Quién edita gastos**: propuesta = cualquier editor puede editar/borrar cualquier gasto (queda en el historial), como es normal entre amigos.
+
+---
+
+## 6. Paleta de colores (propuesta)
+
+- **Marca:** celeste `#0369A1` (botones), celeste claro `#7DD3FC` (detalles), sol `#F5B301` (acento), fondo `#FAFAF7`.
+- **Saldos:** verde = te deben, rojo = debés. Se usan **solo** para plata, ningún color de persona es verde o rojo puro para no confundir.
+- **Personas (12):** coral `#D9480F`, naranja `#C2410C`, mostaza `#A16207`, oliva `#4D7C0F`, verde agua `#0F766E`, petróleo `#0E7490`, azul `#1D4ED8`, índigo `#4338CA`, violeta `#7E22CE`, fucsia `#A21CAF`, rosa `#BE185D`, pizarra `#475569`. Todos con buen contraste para la inicial en blanco. Se guarda la clave (no el código) para poder ajustar tonos o modo oscuro sin tocar datos.
+- Cada persona aparece siempre con su círculo de color e inicial: en gastos, saldos, transferencias y PDF.
