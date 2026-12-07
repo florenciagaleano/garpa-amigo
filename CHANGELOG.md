@@ -1,14 +1,19 @@
 # Changelog
 
-Todos los cambios importantes de Garpá Amigo se anotan acá.
+Todos los cambios importantes de Garpa Amigo se anotan acá.
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versionado: [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [0.2.2] - 2026-12-07
+
+### Cambiado
+- El nombre de la app pasa a ser "Garpa Amigo", sin tilde, igual que el logo.
+
 ## [0.2.1] - 2026-12-07
 
 ### Agregado
-- Logo de Garpá en la página de inicio (versión transparente).
+- Logo de Garpa en la página de inicio (versión transparente).
 - Íconos para instalar la app en el celular (con fondo verde claro), ícono adaptable para Android y favicon con el símbolo.
 - Manifest de la PWA (nombre, colores, íconos).
 

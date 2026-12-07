@@ -18,7 +18,7 @@ export function SharePanel({ groupName, editorToken, viewerToken, onSkip }: Prop
   const viewerUrl = origin && viewerToken ? inviteUrl(origin, viewerToken) : '';
 
   async function share() {
-    const text = `Sumate a "${groupName}" en Garpá Amigo para cargar los gastos:`;
+    const text = `Sumate a "${groupName}" en Garpa Amigo para cargar los gastos:`;
     if (navigator.share) {
       try {
         await navigator.share({ title: groupName, text, url: editorUrl });

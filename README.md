@@ -1,4 +1,4 @@
-# Garpá Amigo
+# Garpa Amigo
 
 App para el celular que divide los gastos de un viaje, una salida, un asado o una casa compartida, y te dice quién le paga a quién. Sin registrarse, con pesos y dólares por separado.
 

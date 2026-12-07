@@ -3,8 +3,8 @@ import type { MetadataRoute } from 'next';
 /** Manifest de la PWA: hace que la app se pueda instalar en el celular. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Garpá Amigo',
-    short_name: 'Garpá Amigo',
+    name: 'Garpa Amigo',
+    short_name: 'Garpa Amigo',
     description: 'Dividí los gastos del viaje, la salida o la casa sin pelearte.',
     lang: 'es-AR',
     start_url: '/',

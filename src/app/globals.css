@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* Paleta de Garpá Amigo (ver docs/01-modelo-de-datos-y-pantallas.md §6) */
+/* Paleta de Garpa Amigo (ver docs/01-modelo-de-datos-y-pantallas.md §6) */
 @theme {
   --color-marca: #0369a1;
   --color-marca-claro: #84c2e4; /* celeste del logo */

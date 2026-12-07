@@ -1,8 +1,8 @@
 {
   "name": "garpa-amigo",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
-  "description": "Garpá Amigo: dividí los gastos del viaje, la salida o la casa sin pelearte.",
+  "description": "Garpa Amigo: dividí los gastos del viaje, la salida o la casa sin pelearte.",
   "author": "Flor",
   "license": "UNLICENSED",
   "type": "module",

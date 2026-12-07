@@ -1,7 +1,7 @@
 # Etapa 1 — Modelo de datos y estructura de pantallas
 
 > Propuesta para revisar antes de programar. Autora del producto: Flor.
-> Nombre de la app: **"Garpá Amigo"**. Pensada para celular (en computadora funciona, pero no es la prioridad).
+> Nombre de la app: **"Garpa Amigo"**. Pensada para celular (en computadora funciona, pero no es la prioridad).
 
 ---
 

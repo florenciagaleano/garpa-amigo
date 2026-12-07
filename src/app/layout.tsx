@@ -4,11 +4,11 @@ import { Footer } from '@/components/Footer';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'Garpá Amigo', template: '%s · Garpá Amigo' },
+  title: { default: 'Garpa Amigo', template: '%s · Garpa Amigo' },
   description: 'Dividí los gastos del viaje, la salida o la casa sin pelearte. Sin registrarte, en pesos y dólares.',
   authors: [{ name: 'Flor' }],
   creator: 'Flor',
-  applicationName: 'Garpá Amigo',
+  applicationName: 'Garpa Amigo',
 };
 
 export const viewport: Viewport = {

@@ -1,5 +1,5 @@
 -- =====================================================================
--- Garpá Amigo — esquema inicial
+-- Garpa Amigo — esquema inicial
 -- Montos: bigint en centavos. Pesos y dólares nunca se mezclan.
 -- Seguridad: RLS en TODAS las tablas; las escrituras sensibles pasan por
 -- funciones SECURITY DEFINER que validan permisos a mano.
