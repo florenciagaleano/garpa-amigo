@@ -1,0 +1,12 @@
+node_modules/
+.next/
+out/
+coverage/
+.netlify/
+*.log
+.DS_Store
+
+# Variables de entorno: nunca al repositorio
+.env
+.env.*
+!.env.example

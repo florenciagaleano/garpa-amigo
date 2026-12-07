@@ -1,0 +1,19 @@
+# Changelog
+
+Todos los cambios importantes de Garpá Amigo se anotan acá.
+Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versionado: [SemVer](https://semver.org/lang/es/).
+
+## [Sin publicar]
+
+## [0.1.0] - 2026-12-07
+
+### Agregado
+- Propuesta de modelo de datos y estructura de pantallas (`docs/01-modelo-de-datos-y-pantallas.md`).
+- Módulo de cálculo `src/lib/calc`, sin dependencias de la interfaz:
+  - Montos como enteros en centavos; formato argentino (`$ 25.000,50`, `US$ 100`) y lectura de lo que escribe la persona.
+  - Fechas dd/mm/aaaa y "hoy" en hora de Buenos Aires.
+  - Divisiones en partes iguales (entre todos o algunos), por montos exactos, por porcentajes y por partes, con redondeo exacto (la suma siempre da el total).
+  - Gastos pagados por varias personas y pagos parciales entre personas.
+  - Saldos por persona y totales por categoría, con pesos y dólares por separado.
+  - Cálculo de la menor cantidad de transferencias posible, por moneda.
+- 53 tests automáticos.
