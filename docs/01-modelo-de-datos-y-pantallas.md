@@ -311,7 +311,8 @@ types.ts        tipos de dominio compartidos con zod (validación cliente + serv
 
 ## 6. Paleta de colores (propuesta)
 
-- **Marca:** celeste `#0369A1` (botones), celeste claro `#7DD3FC` (detalles), sol `#F5B301` (acento), fondo `#FAFAF7`.
+- **Marca** (ajustada al logo de Flor): celeste `#0369A1` (botones), celeste del logo `#84C2E4` (detalles), azul del logo `#284466` (títulos), dorado del logo `#E9AC38` (acento), fondo `#FAFAF7`.
+- **Logo:** `public/brand/logo.png` (transparente, para la app) y el de fondo verde `#F4FFE5` para el ícono del celular. Favicon = solo el símbolo, sin la palabra.
 - **Saldos:** verde = te deben, rojo = debés. Se usan **solo** para plata, ningún color de persona es verde o rojo puro para no confundir.
 - **Personas (12):** coral `#D9480F`, naranja `#C2410C`, mostaza `#A16207`, oliva `#4D7C0F`, verde agua `#0F766E`, petróleo `#0E7490`, azul `#1D4ED8`, índigo `#4338CA`, violeta `#7E22CE`, fucsia `#A21CAF`, rosa `#BE185D`, pizarra `#475569`. Todos con buen contraste para la inicial en blanco. Se guarda la clave (no el código) para poder ajustar tonos o modo oscuro sin tocar datos.
 - Cada persona aparece siempre con su círculo de color e inicial: en gastos, saldos, transferencias y PDF.

@@ -5,6 +5,16 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 
 ## [Sin publicar]
 
+## [0.2.1] - 2026-12-07
+
+### Agregado
+- Logo de Garpá en la página de inicio (versión transparente).
+- Íconos para instalar la app en el celular (con fondo verde claro), ícono adaptable para Android y favicon con el símbolo.
+- Manifest de la PWA (nombre, colores, íconos).
+
+### Cambiado
+- Colores de la marca ajustados a los del logo: azul de títulos, celeste de detalles y dorado de acento.
+
 ## [0.2.0] - 2026-12-07
 
 ### Agregado
