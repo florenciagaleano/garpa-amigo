@@ -11,7 +11,7 @@ export type AnalyticsEvent =
   | { name: 'landing_visitada' }
   | { name: 'grupo_creado'; props: { tipo: string; personas: number } }
   | { name: 'participante_sumado' }
-  | { name: 'link_compartido'; props: { metodo: 'compartir' | 'copiar' | 'qr'; permiso: 'editor' | 'viewer' } }
+  | { name: 'link_compartido'; props: { metodo: 'compartir' | 'copiar' | 'qr'; permiso: 'editor' | 'viewer' | 'resumen' } }
   | { name: 'entrada_por_link'; props: { permiso: 'editor' | 'viewer' } }
   | { name: 'gasto_cargado'; props: { division: string; moneda: string; varios_pagaron: boolean } }
   | { name: 'grupo_finalizado' }

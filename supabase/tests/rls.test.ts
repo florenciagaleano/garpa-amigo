@@ -398,3 +398,124 @@ describe('ajustes del grupo', () => {
     await as(users.flor, `update groups set default_currency = 'ARS', start_date = null where id = $1`, [groupId]);
   });
 });
+
+describe('finalizar el grupo', () => {
+  let gid: string;
+  let fFlor: string, fBarbi: string, fJuan: string;
+  let resumenToken: string;
+  const ok = () => [
+    { from: fBarbi, to: fFlor, currency: 'ARS', amount_cents: 300000 },
+    { from: fJuan, to: fFlor, currency: 'ARS', amount_cents: 300000 },
+  ];
+
+  beforeAll(async () => {
+    const [g] = await as<{ create_group: string }>(users.flor,
+      `select public.create_group('Fin de semana', 'salida', '', 'ARS', array['Flor','Barbi','Juan'], 'Flor')`);
+    gid = g!.create_group;
+    const ps = await as<{ id: string; name: string }>(users.flor, 'select id, name from participants where group_id = $1', [gid]);
+    fFlor = ps.find((p) => p.name === 'Flor')!.id;
+    fBarbi = ps.find((p) => p.name === 'Barbi')!.id;
+    fJuan = ps.find((p) => p.name === 'Juan')!.id;
+    await saveExpense(users.flor, expense({
+      group_id: gid,
+      payers: [{ participant_id: fFlor, amount_cents: 900000 }],
+      splits: [fFlor, fBarbi, fJuan].map((p) => ({ participant_id: p, input_value: 1, owed_cents: 300000 })),
+    }));
+    const links = await as<{ kind: string; token: string }>(users.flor, 'select kind, token from share_links where group_id = $1', [gid]);
+    await as(users.juan, 'select * from public.join_group($1)', [links.find((l) => l.kind === 'editor')!.token]);
+    await as(users.barbi, 'select * from public.join_group($1)', [links.find((l) => l.kind === 'viewer')!.token]);
+    await as(users.barbi, 'select public.claim_participant($1, $2)', [gid, fBarbi]);
+    await as(users.flor, `insert into participant_contacts (participant_id, alias_cbu) values ($1, 'flor.fin')`, [fFlor]);
+  });
+
+  it('solo quien lo creó puede finalizar', async () => {
+    await expect(as(users.juan, 'select public.finalize_group($1, $2::jsonb)', [gid, JSON.stringify(ok())]))
+      .rejects.toThrow('Solo quien creó');
+  });
+
+  it('rechaza transferencias que no saldan las cuentas o son raras', async () => {
+    const short = [{ from: fBarbi, to: fFlor, currency: 'ARS', amount_cents: 300000 }];
+    await expect(as(users.flor, 'select public.finalize_group($1, $2::jsonb)', [gid, JSON.stringify(short)]))
+      .rejects.toThrow('no saldan');
+    const wrongCurrency = ok().map((t) => ({ ...t, currency: 'USD' }));
+    await expect(as(users.flor, 'select public.finalize_group($1, $2::jsonb)', [gid, JSON.stringify(wrongCurrency)]))
+      .rejects.toThrow('no saldan');
+    const negative = [...ok(), { from: fFlor, to: fJuan, currency: 'ARS', amount_cents: -5 }];
+    await expect(as(users.flor, 'select public.finalize_group($1, $2::jsonb)', [gid, JSON.stringify(negative)]))
+      .rejects.toThrow('no son válidas');
+    const outsider = [{ from: pBarbi, to: fFlor, currency: 'ARS', amount_cents: 300000 }, ok()[1]];
+    await expect(as(users.flor, 'select public.finalize_group($1, $2::jsonb)', [gid, JSON.stringify(outsider)]))
+      .rejects.toThrow('no son válidas');
+    const [g] = await admin<{ status: string }>('select status from groups where id = $1', [gid]);
+    expect(g!.status).toBe('activo');
+  });
+
+  it('con las transferencias correctas finaliza, crea el link de resumen y bloquea cargar', async () => {
+    await as(users.flor, 'select public.finalize_group($1, $2::jsonb)', [gid, JSON.stringify(ok())]);
+    const [g] = await admin<{ status: string }>('select status from groups where id = $1', [gid]);
+    expect(g!.status).toBe('finalizado');
+    expect(await as(users.barbi, 'select status from final_transfers where group_id = $1', [gid])).toHaveLength(2);
+    const links = await as<{ token: string }>(users.flor, `select token from share_links where group_id = $1 and kind = 'resumen'`, [gid]);
+    expect(links).toHaveLength(1);
+    resumenToken = links[0]!.token;
+    await expect(saveExpense(users.flor, expense({ group_id: gid,
+      payers: [{ participant_id: fFlor, amount_cents: 900000 }],
+      splits: [{ participant_id: fFlor, input_value: 1, owed_cents: 900000 }] }))).rejects.toThrow('permiso');
+    const acts = await admin<{ action: string }>(`select action from audit_log where entity = 'groups' and entity_id = $1`, [gid]);
+    expect(acts.map((a) => a.action)).toContain('finalizar');
+    await expect(as(users.flor, 'select public.finalize_group($1, $2::jsonb)', [gid, '[]'])).rejects.toThrow('ya está finalizado');
+  });
+
+  it('marcar pagada: la persona que cobra o quien puede cargar, no quien solo mira y paga', async () => {
+    const [t] = await as<{ id: string }>(users.flor,
+      'select id from final_transfers where group_id = $1 and from_participant = $2', [gid, fBarbi]);
+    // Barbi solo puede ver y es la que paga (no la que cobra): no puede marcarla.
+    await expect(as(users.barbi, 'select public.mark_final_transfer($1, true)', [t!.id])).rejects.toThrow('Solo quien cobra');
+    await expect(as(users.extrano, 'select public.mark_final_transfer($1, true)', [t!.id])).rejects.toThrow('Solo quien cobra');
+    // Juan puede cargar gastos: sí puede.
+    await as(users.juan, 'select public.mark_final_transfer($1, true)', [t!.id]);
+    const [ft] = await admin<{ status: string }>('select status from final_transfers where id = $1', [t!.id]);
+    expect(ft!.status).toBe('pagada');
+    const [b] = await admin<{ v: string }>(
+      `select paid - owed + sent - received v from public.group_balances($1) where participant_id = $2`, [gid, fBarbi]);
+    expect(Number(b!.v)).toBe(0);
+    // Marcarla dos veces no duplica el pago.
+    await as(users.juan, 'select public.mark_final_transfer($1, true)', [t!.id]);
+    const s = await admin('select id from settlements where final_transfer_id = $1 and deleted_at is null', [t!.id]);
+    expect(s).toHaveLength(1);
+    // Deshacer borra el pago.
+    await as(users.flor, 'select public.mark_final_transfer($1, false)', [t!.id]);
+    const s2 = await admin('select id from settlements where final_transfer_id = $1 and deleted_at is null', [t!.id]);
+    expect(s2).toHaveLength(0);
+    await as(users.flor, 'select public.mark_final_transfer($1, true)', [t!.id]);
+  });
+
+  it('el link de resumen se ve sin sesión, sin alias salvo permiso; un token inventado no devuelve nada', async () => {
+    const [r] = await as<{ group_summary: { group: { name: string }; participants: { name: string; alias: string | null }[]; transfers: { status: string }[] } }>(
+      null, 'select public.group_summary($1)', [resumenToken]);
+    expect(r!.group_summary.group.name).toBe('Fin de semana');
+    expect(r!.group_summary.participants.map((p) => p.alias)).toEqual([null, null, null]);
+    expect(r!.group_summary.transfers.map((t) => t.status).sort()).toEqual(['pagada', 'pendiente']);
+    const [bad] = await as<{ group_summary: unknown }>(null, 'select public.group_summary($1)', ['0'.repeat(64)]);
+    expect(bad!.group_summary).toBeNull();
+    const [inj] = await as<{ group_summary: unknown }>(null, 'select public.group_summary($1)', ["' or 1=1 --"]);
+    expect(inj!.group_summary).toBeNull();
+    // Los links de cargar/ver no sirven como resumen.
+    const [ed] = await admin<{ token: string }>(`select token from share_links where group_id = $1 and kind = 'editor'`, [gid]);
+    const [notSummary] = await as<{ group_summary: unknown }>(null, 'select public.group_summary($1)', [ed!.token]);
+    expect(notSummary!.group_summary).toBeNull();
+  });
+
+  it('reabrir: solo quien lo creó; descarta las pendientes y conserva lo pagado', async () => {
+    await expect(as(users.juan, 'select public.reopen_group($1)', [gid])).rejects.toThrow('Solo quien creó');
+    await as(users.flor, 'select public.reopen_group($1)', [gid]);
+    const [g] = await admin<{ status: string }>('select status from groups where id = $1', [gid]);
+    expect(g!.status).toBe('activo');
+    const fts = await admin<{ status: string }>('select status from final_transfers where group_id = $1', [gid]);
+    expect(fts.map((f) => f.status)).toEqual(['pagada']);
+    const acts = await admin<{ action: string }>(`select action from audit_log where entity = 'groups' and entity_id = $1`, [gid]);
+    expect(acts.map((a) => a.action)).toContain('reabrir');
+    // Se puede volver a finalizar con lo que falta (solo Juan → Flor).
+    await as(users.flor, 'select public.finalize_group($1, $2::jsonb)', [gid, JSON.stringify([ok()[1]])]);
+  });
+});

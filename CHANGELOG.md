@@ -5,6 +5,21 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 
 ## [Sin publicar]
 
+## [0.5.0] - 2026-12-10
+
+### Agregado
+- **Finalizar el grupo** (quien lo creó, desde Saldos): muestra antes el resumen final y después deja el grupo de solo lectura. La base verifica que las transferencias salden todas las cuentas, en cada moneda, antes de cerrarlo.
+- **Resumen final** con "Marcar pagada" en cada transferencia y el avance ("1 de 2 transferencias pagadas"). La pueden marcar quien cobra o quien puede cargar gastos; marcarla registra el pago y se puede deshacer.
+- **Reabrir el grupo**: vuelve a dejar cargar gastos; las transferencias pendientes se recalculan al finalizar de nuevo y las pagadas quedan registradas.
+- **PDF** con logo, participantes con su color, quién le paga a quién (con alias y estado), resumen por persona y por categoría, y el detalle de gastos. Pie con "Hecho con Garpa Amigo · por Flor" y la versión. En el celular se abre el menú de compartir para mandarlo directo por WhatsApp.
+- **Excel (CSV)**: gastos con lo que le toca a cada uno, saldos y transferencias; con tildes y montos que Excel entiende ("1234,50").
+- **Link de resumen de solo lectura** (`/r/...`): se ve sin entrar al grupo, sin alias salvo que el grupo lo permita, no se indexa ni se filtra como referencia.
+- Las funciones que a futuro van a ser premium (PDF, Excel y links) pasan por un solo lugar (`src/lib/premium.ts`); hoy todo es gratis.
+- Base de datos: `finalize_group`, `reopen_group`, `mark_final_transfer` y `group_summary`, con 6 tests de seguridad nuevos (125 tests en total).
+
+### Cambiado
+- Al entrar a un grupo finalizado se abre directo en Saldos, con un aviso arriba.
+
 ## [0.4.0] - 2026-12-10
 
 ### Agregado

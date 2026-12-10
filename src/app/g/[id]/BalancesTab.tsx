@@ -7,13 +7,17 @@ import type { CurrencySummary } from '@/lib/calc/balances';
 import { formatDate } from '@/lib/calc/dates';
 import { formatMoney } from '@/lib/calc/money';
 import { minimizeTransfers } from '@/lib/calc/settle';
-import { deleteSettlement, type SettlementRow } from '@/lib/groups/api';
+import { deleteSettlement, type FinalTransfer, type SettlementRow } from '@/lib/groups/api';
+import type { ExportSource } from '@/lib/groups/export';
+import { FinalTransfersCard, GroupActions } from './FinalPanel';
 import type { SettlementDraft } from './SettlementSheet';
 import type { GroupCtx } from './types';
 
-export function BalancesTab({ ctx, summaries, settlements, onPay }: {
+export function BalancesTab({ ctx, summaries, settlements, onPay, finalTransfers, source, summaryToken, onFinalize }: {
   ctx: GroupCtx; summaries: CurrencySummary[]; settlements: SettlementRow[]; onPay: (d?: SettlementDraft) => void;
+  finalTransfers: FinalTransfer[]; source: ExportSource; summaryToken: string | null; onFinalize: () => void;
 }) {
+  const finalized = ctx.group.status === 'finalizado';
   const [copied, setCopied] = useState<string | null>(null);
 
   async function copy(text: string, key: string) {
@@ -28,6 +32,7 @@ export function BalancesTab({ ctx, summaries, settlements, onPay }: {
 
   return (
     <div className="space-y-8">
+      {finalized && <FinalTransfersCard ctx={ctx} transfers={finalTransfers} />}
       {summaries.map((s) => {
         const transfers = minimizeTransfers(s.people, s.currency);
         return (
@@ -36,7 +41,7 @@ export function BalancesTab({ ctx, summaries, settlements, onPay }: {
               <h2 className="text-lg font-semibold text-marca-oscuro">{s.currency === 'ARS' ? 'En pesos' : 'En dólares'}</h2>
             )}
 
-            <div className="rounded-2xl bg-white p-4 shadow-sm">
+            {!finalized && <div className="rounded-2xl bg-white p-4 shadow-sm">
               <h3 className="font-semibold">Quién le paga a quién</h3>
               {transfers.length === 0 && <p className="mt-2 text-a-favor">¡Están todos al día! 🎉</p>}
               <ul className="mt-3 space-y-3">
@@ -69,7 +74,7 @@ export function BalancesTab({ ctx, summaries, settlements, onPay }: {
                   );
                 })}
               </ul>
-            </div>
+            </div>}
 
             <div className="rounded-2xl bg-white p-4 shadow-sm">
               <div className="flex items-baseline justify-between">
@@ -117,6 +122,9 @@ export function BalancesTab({ ctx, summaries, settlements, onPay }: {
           Registrar un pago entre personas
         </button>
       )}
+
+      <GroupActions ctx={ctx} source={source} summaryToken={summaryToken}
+        hasExpenses={summaries.some((s) => s.totalSpentCents > 0)} onFinalize={onFinalize} />
 
       {settlements.length > 0 && (
         <section>

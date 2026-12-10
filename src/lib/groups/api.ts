@@ -1,9 +1,10 @@
 'use client';
 
-import type { Category, Currency, SplitType } from '../calc/types';
+import type { Category, Currency, SplitType, Transfer } from '../calc/types';
 import type { BalanceRow, TotalRow } from '../calc/balances';
 import { ensureSession, supabaseBrowser } from '../supabase/client';
 import type { ExpensePayload } from './expense-form';
+import type { ReportExpense } from './report';
 
 /** Acceso a datos del grupo. Todo pasa por las reglas RLS de la base. */
 
@@ -13,7 +14,7 @@ export type GroupType = 'viaje' | 'salida' | 'casa' | 'proyecto' | 'otro';
 export interface Group {
   id: string; name: string; emoji: string; type: GroupType; status: 'activo' | 'finalizado';
   default_currency: Currency; share_contacts_with_viewers: boolean;
-  start_date: string | null; end_date: string | null;
+  start_date: string | null; end_date: string | null; finalized_at?: string | null;
 }
 export interface Participant { id: string; name: string; color: string | null; default_shares: number; sort_order: number; archived_at: string | null }
 export interface Contact { participant_id: string; alias_cbu: string | null; email: string | null }
@@ -73,7 +74,7 @@ export async function loadGroupBundle(groupId: string) {
   const uid = await ensureSession();
   const sb = supabaseBrowser();
   const [g, p, m, c, l, b, t] = await Promise.all([
-    sb.from('groups').select('id, name, emoji, type, status, default_currency, share_contacts_with_viewers, start_date, end_date').eq('id', groupId).maybeSingle(),
+    sb.from('groups').select('id, name, emoji, type, status, default_currency, share_contacts_with_viewers, start_date, end_date, finalized_at').eq('id', groupId).maybeSingle(),
     sb.from('participants').select('id, name, color, default_shares, sort_order, archived_at').eq('group_id', groupId).order('sort_order').order('created_at'),
     sb.from('group_members').select('role, participant_id').eq('group_id', groupId).eq('user_id', uid).maybeSingle(),
     sb.from('participant_contacts').select('participant_id, alias_cbu, email'),
@@ -89,7 +90,7 @@ export async function loadGroupBundle(groupId: string) {
     participants,
     me: m.data as { role: Role; participant_id: string | null } | null,
     contacts: ((c.data ?? []) as Contact[]).filter((x) => ids.has(x.participant_id)),
-    links: (l.data ?? []) as { kind: 'editor' | 'viewer'; token: string }[],
+    links: (l.data ?? []) as { kind: 'editor' | 'viewer' | 'resumen'; token: string }[],
     balanceRows: (b.data ?? []) as BalanceRow[],
     totalRows: (t.data ?? []) as TotalRow[],
   };
@@ -117,6 +118,74 @@ export async function updateGroup(groupId: string, fields: Partial<Pick<Group,
   'name' | 'emoji' | 'type' | 'default_currency' | 'share_contacts_with_viewers' | 'start_date' | 'end_date'>>) {
   const { error } = await supabaseBrowser().from('groups').update(fields).eq('id', groupId);
   fail(error);
+}
+
+export interface FinalTransfer {
+  id: string; from_participant: string; to_participant: string; currency: Currency; amount_cents: number;
+  status: 'pendiente' | 'pagada'; paid_at: string | null;
+}
+
+export async function loadFinalTransfers(groupId: string) {
+  await ensureSession();
+  const { data, error } = await supabaseBrowser()
+    .from('final_transfers')
+    .select('id, from_participant, to_participant, currency, amount_cents, status, paid_at')
+    .eq('group_id', groupId)
+    .order('currency').order('amount_cents', { ascending: false });
+  fail(error);
+  return (data ?? []) as FinalTransfer[];
+}
+
+/** Finaliza con las transferencias mínimas; la base verifica que salden todo. */
+export async function finalizeGroup(groupId: string, transfers: Transfer[]) {
+  const { error } = await supabaseBrowser().rpc('finalize_group', {
+    p_group: groupId,
+    p_transfers: transfers.map((t) => ({ from: t.fromId, to: t.toId, currency: t.currency, amount_cents: t.amountCents })),
+  });
+  fail(error);
+}
+
+export async function reopenGroup(groupId: string) {
+  const { error } = await supabaseBrowser().rpc('reopen_group', { p_group: groupId });
+  fail(error);
+}
+
+export async function markFinalTransfer(id: string, paid: boolean) {
+  const { error } = await supabaseBrowser().rpc('mark_final_transfer', { p_id: id, p_paid: paid });
+  fail(error);
+}
+
+/** Todos los gastos con quién pagó y cómo se dividió, para exportar. */
+export async function loadExpensesForExport(groupId: string) {
+  await ensureSession();
+  const all: ReportExpense[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabaseBrowser()
+      .from('expenses')
+      .select('spent_on, description, category, currency, amount_cents, payers:expense_payers(participant_id, amount_cents), splits:expense_splits(participant_id, owed_cents)')
+      .eq('group_id', groupId)
+      .is('deleted_at', null)
+      .order('spent_on').order('created_at')
+      .range(from, from + 999);
+    fail(error);
+    all.push(...((data ?? []) as unknown as ReportExpense[]));
+    if (!data || data.length < 1000) return all;
+  }
+}
+
+/** Resumen público del link /r/[token] (no necesita sesión). */
+export async function loadPublicSummary(token: string) {
+  const { data, error } = await supabaseBrowser().rpc('group_summary', { p_token: token });
+  fail(error);
+  return data as PublicSummary | null;
+}
+
+export interface PublicSummary {
+  group: { name: string; emoji: string; status: 'activo' | 'finalizado'; start_date: string | null; end_date: string | null; finalized_at: string | null };
+  participants: { id: string; name: string; color: string | null; alias: string | null }[];
+  balances: BalanceRow[];
+  totals: TotalRow[];
+  transfers: { from: string; to: string; currency: Currency; amount_cents: number; status: 'pendiente' | 'pagada' }[];
 }
 
 export async function loadSettlements(groupId: string) {
@@ -227,6 +296,7 @@ function openGroupChannel(sb: ReturnType<typeof supabaseBrowser>, groupId: strin
     .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses', filter }, onChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'settlements', filter }, onChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'participants', filter }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'final_transfers', filter }, onChange)
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'groups', filter: `id=eq.${groupId}` }, onChange)
     .subscribe((status, err) => {
       if (status !== 'SUBSCRIBED') console.warn('[tiempo real]', status, err?.message ?? '');

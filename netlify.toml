@@ -46,3 +46,10 @@
   for = "/g/*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
+
+# El link del resumen final tampoco se filtra ni se indexa.
+[[headers]]
+  for = "/r/*"
+  [headers.values]
+    Referrer-Policy = "no-referrer"
+    X-Robots-Tag = "noindex, nofollow"

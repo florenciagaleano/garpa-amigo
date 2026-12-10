@@ -6,3 +6,8 @@ export function isValidTokenShape(token: string): boolean {
 export function inviteUrl(origin: string, token: string): string {
   return `${origin.replace(/\/$/, '')}/u/${token}`;
 }
+
+/** Link de solo lectura al resumen final. */
+export function summaryUrl(origin: string, token: string): string {
+  return `${origin.replace(/\/$/, '')}/r/${token}`;
+}

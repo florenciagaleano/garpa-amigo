@@ -10,13 +10,14 @@ import { summariesFromRows, type CurrencySummary } from '@/lib/calc/balances';
 import { formatMoney } from '@/lib/calc/money';
 import type { Currency } from '@/lib/calc/types';
 import {
-  PAGE_SIZE, claimParticipant, loadExpenses, loadGroupBundle, loadSettlements, subscribeToGroup,
-  type ExpenseRow, type SettlementRow,
+  PAGE_SIZE, claimParticipant, loadExpenses, loadFinalTransfers, loadGroupBundle, loadSettlements, subscribeToGroup,
+  type ExpenseRow, type FinalTransfer, type SettlementRow,
 } from '@/lib/groups/api';
 import { BalancesTab } from './BalancesTab';
 import { ExpenseDetailSheet } from './ExpenseDetailSheet';
 import { ExpenseFormSheet } from './ExpenseFormSheet';
 import { ExpensesTab } from './ExpensesTab';
+import { FinalizeSheet } from './FinalizeSheet';
 import { GroupSettingsSheet } from './GroupSettingsSheet';
 import { PeopleTab } from './PeopleTab';
 import { SettlementSheet, type SettlementDraft } from './SettlementSheet';
@@ -31,11 +32,12 @@ export function GroupView({ groupId }: { groupId: string }) {
   const [expenses, setExpenses] = useState<ExpenseRow[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [settlements, setSettlements] = useState<SettlementRow[]>([]);
+  const [finalTransfers, setFinalTransfers] = useState<FinalTransfer[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('gastos');
   const [sheet, setSheet] = useState<
     | { kind: 'share'; first?: boolean } | { kind: 'whoami' } | { kind: 'new' } | { kind: 'detail'; id: string }
-    | { kind: 'edit'; id: string } | { kind: 'pago'; draft?: SettlementDraft } | { kind: 'ajustes' } | null
+    | { kind: 'edit'; id: string } | { kind: 'pago'; draft?: SettlementDraft } | { kind: 'ajustes' } | { kind: 'finalizar' } | null
   >(null);
   const pageRef = useRef(0);
   // Filtro de moneda de la lista de gastos (en un ref para no rearmar el tiempo real al cambiarlo).
@@ -44,10 +46,11 @@ export function GroupView({ groupId }: { groupId: string }) {
 
   const reload = useCallback(async () => {
     try {
-      const [b, e, s] = await Promise.all([
+      const [b, e, s, f] = await Promise.all([
         loadGroupBundle(groupId),
         loadExpenses(groupId, 0, filterRef.current ?? undefined),
         loadSettlements(groupId),
+        loadFinalTransfers(groupId),
       ]);
       if (!b.group || !b.me) {
         setError('No encontramos este grupo o no tenés acceso. Pedile el link a quien lo creó.');
@@ -58,6 +61,7 @@ export function GroupView({ groupId }: { groupId: string }) {
       setExpenses(e);
       setHasMore(e.length === PAGE_SIZE);
       setSettlements(s);
+      setFinalTransfers(f);
       setError(null);
     } catch (err) {
       setError((err as Error).message);
@@ -81,6 +85,7 @@ export function GroupView({ groupId }: { groupId: string }) {
   // Primera vez: compartir (si recién se creó) o "¿Quién sos?" (si entró por link).
   useEffect(() => {
     if (!bundle) return;
+    if (bundle.group?.status === 'finalizado') setTab('saldos');
     if (params.get('nuevo') === '1') setSheet({ kind: 'share', first: true });
     else if (!bundle.me?.participant_id) setSheet({ kind: 'whoami' });
     if (params.get('nuevo') || params.get('bienvenida')) router.replace(`/g/${groupId}`, { scroll: false });
@@ -168,7 +173,9 @@ export function GroupView({ groupId }: { groupId: string }) {
         </button>
 
         {group.status === 'finalizado' && (
-          <p className="mt-2 rounded-lg bg-stone-200 px-3 py-1.5 text-sm text-stone-700">Este grupo está finalizado: solo se puede mirar.</p>
+          <button onClick={() => setTab('saldos')} className="mt-2 w-full rounded-lg bg-sol/20 px-3 py-1.5 text-left text-sm text-stone-800">
+            🏁 Grupo finalizado: ya no se cargan gastos. <span className="font-medium underline">Ver el resumen final</span>
+          </button>
         )}
 
         <nav className="mt-3 grid grid-cols-3 rounded-xl bg-stone-200/70 p-1 text-sm font-medium">
@@ -189,7 +196,19 @@ export function GroupView({ groupId }: { groupId: string }) {
         )}
         {tab === 'saldos' && (
           <BalancesTab ctx={ctx} summaries={summaries} settlements={settlements}
-            onPay={(draft) => setSheet({ kind: 'pago', draft })} />
+            onPay={(draft) => setSheet({ kind: 'pago', draft })}
+            finalTransfers={finalTransfers}
+            summaryToken={links.find((l) => l.kind === 'resumen')?.token ?? null}
+            onFinalize={() => setSheet({ kind: 'finalizar' })}
+            source={{
+              groupId: group.id,
+              group: { name: group.name, start_date: group.start_date, end_date: group.end_date, status: group.status },
+              people: participants.map((p) => ({ ...p, alias: contacts.find((c) => c.participant_id === p.id)?.alias_cbu ?? null })),
+              balances: bundle.balanceRows, totals: bundle.totalRows,
+              finalTransfers: group.status === 'finalizado'
+                ? finalTransfers.map((t) => ({ from: t.from_participant, to: t.to_participant, currency: t.currency, amount_cents: t.amount_cents, status: t.status }))
+                : undefined,
+            }} />
         )}
         {tab === 'personas' && <PeopleTab ctx={ctx} />}
       </div>
@@ -235,6 +254,7 @@ export function GroupView({ groupId }: { groupId: string }) {
         <ExpenseDetailSheet ctx={ctx} expenseId={sheet.id} onClose={() => setSheet(null)}
           onEdit={() => setSheet({ kind: 'edit', id: sheet.id })} />
       )}
+      {sheet?.kind === 'finalizar' && <FinalizeSheet ctx={ctx} summaries={summaries} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'ajustes' && <GroupSettingsSheet ctx={ctx} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'pago' && <SettlementSheet ctx={ctx} draft={sheet.draft} onClose={() => setSheet(null)} />}
     </div>
