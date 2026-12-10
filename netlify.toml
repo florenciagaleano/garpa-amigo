@@ -53,3 +53,10 @@
   [headers.values]
     Referrer-Policy = "no-referrer"
     X-Robots-Tag = "noindex, nofollow"
+
+# El service worker se revisa siempre (si no, las actualizaciones tardan en llegar).
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+    Content-Type = "application/javascript; charset=utf-8"

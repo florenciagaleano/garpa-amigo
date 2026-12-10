@@ -17,3 +17,11 @@ export function formatDate(isoDate: string): string {
   if (!m) throw new Error(`Fecha inválida: ${isoDate}`);
   return `${m[3]}/${m[2]}/${m[1]}`;
 }
+
+/** Momento ISO → 'dd/mm a las hh:mm' en hora de Buenos Aires. */
+export function formatDateTime(iso: string): string {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('es-AR', {
+    timeZone: TIME_ZONE, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
+  }).formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
+  return `${parts.day}/${parts.month} a las ${parts.hour}:${parts.minute}`;
+}

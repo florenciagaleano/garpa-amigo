@@ -5,6 +5,25 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 
 ## [Sin publicar]
 
+## [0.6.0] - 2026-12-10
+
+### Agregado
+- **Modo sin conexión**: la app se instala con un service worker y abre sin señal. Cada grupo guarda en el celular lo último que se vio y avisa desde cuándo ("📵 Sin conexión…"). Los gastos cargados sin señal quedan en "Por subir" y se suben solos al volver internet, sin duplicarse. Si una página nunca se abrió en ese celular, se muestra una pantalla de "Estás sin conexión".
+- **Avisos push** (🔔 en cada grupo), opcionales y cada tipo se puede apagar:
+  - "Ana cargó 'Cena': $ 45.000".
+  - "Se finalizó el grupo: tenés que pagarle $ 12.500 a Ana" (o cuánto te tienen que pagar).
+  - Recordatorio de pago si a los 3 días seguís debiendo (uno solo; tarea programada diaria en Netlify).
+  - Nunca se repite el mismo aviso. En iPhone explica cómo instalar la app, porque ahí solo funcionan instalada.
+  - La base decide a quién avisar y solo el servidor puede pedirlo (con la clave secreta).
+- **Panel /admin** con métricas sacadas de la base: grupos por día (30 días), activos, finalizados, promedio de personas y de gastos por grupo, usuarios, premium y crecimiento viral (quienes entraron por un link y después crearon su grupo). Protegido por el rol superadmin en la base, no por la URL.
+- Base de datos: `admin_metrics`, `save_push_subscription`, `set_notification_pref`, `claim_notifications`, `claim_debt_reminders` y `drop_push_subscription`, con 10 tests de seguridad nuevos (143 tests en total).
+
+### Cambiado
+- Fondo de la app en un beige cálido (`#f5eee2`) en vez de casi blanco.
+
+### Para publicar
+- Cargar en Netlify `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (están en `.env.local`) y `SUPABASE_SERVICE_ROLE_KEY`. Sin ellas la app anda igual, pero sin avisos.
+
 ## [0.5.0] - 2026-12-10
 
 ### Agregado

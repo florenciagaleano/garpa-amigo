@@ -7,6 +7,7 @@ import type { CurrencySummary } from '@/lib/calc/balances';
 import { formatMoney } from '@/lib/calc/money';
 import { settleAll } from '@/lib/calc/settle';
 import { finalizeGroup } from '@/lib/groups/api';
+import { notifyServer } from '@/lib/push/client';
 import type { GroupCtx } from './types';
 
 /** Confirmar el cierre del grupo, mostrando antes cómo queda el resumen final. */
@@ -20,6 +21,7 @@ export function FinalizeSheet({ ctx, summaries, onClose }: { ctx: GroupCtx; summ
     try {
       await finalizeGroup(ctx.group.id, transfers);
       track({ name: 'grupo_finalizado' });
+      notifyServer('grupo_finalizado', ctx.group.id);
       await ctx.reload();
       onClose();
     } catch (e) {

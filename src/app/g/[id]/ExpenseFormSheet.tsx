@@ -12,6 +12,8 @@ import {
   buildExpensePayload, defaultForm, formFromExpense, guessCategory, type ExpenseFormState,
 } from '@/lib/groups/expense-form';
 import { preferredCurrency, rememberCurrency } from '@/lib/groups/last-currency';
+import { isOfflineError, queueExpense } from '@/lib/offline/store';
+import { notifyServer } from '@/lib/push/client';
 import type { GroupCtx } from './types';
 
 const SPLIT_LABEL: Record<SplitType, string> = { iguales: 'Iguales', montos: 'Montos', porcentajes: '%', partes: 'Partes' };
@@ -62,7 +64,15 @@ export function ExpenseFormSheet({ ctx, expenseId, onClose }: { ctx: GroupCtx; e
     if (!r.ok) return setError(r.error);
     setSaving(true);
     try {
-      await saveExpense(r.payload);
+      try {
+        if (!navigator.onLine) throw new Error('No hay conexión.');
+        await saveExpense(r.payload);
+        if (!expenseId) notifyServer('gasto_nuevo', id);
+      } catch (e) {
+        // Sin señal: queda guardado en el celular y se sube solo cuando vuelva internet.
+        if (!isOfflineError(e)) throw e;
+        queueExpense(r.payload);
+      }
       rememberCurrency(ctx.group.id, r.payload.currency);
       track({ name: 'gasto_cargado', props: { division: r.payload.split_type, moneda: r.payload.currency, varios_pagaron: r.payload.payers.length > 1 } });
       await ctx.reload();

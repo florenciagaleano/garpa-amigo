@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { NotificationsSheet } from '@/components/NotificationsSheet';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { SharePanel } from '@/components/SharePanel';
 import { Sheet } from '@/components/ui';
@@ -13,6 +14,10 @@ import {
   PAGE_SIZE, claimParticipant, loadExpenses, loadFinalTransfers, loadGroupBundle, loadSettlements, subscribeToGroup,
   type ExpenseRow, type FinalTransfer, type SettlementRow,
 } from '@/lib/groups/api';
+import {
+  QUEUE_EVENT, discardQueued, isOfflineError, loadSnapshot, pendingFor, saveSnapshot, type QueuedExpense,
+} from '@/lib/offline/store';
+import { formatDateTime } from '@/lib/calc/dates';
 import { BalancesTab } from './BalancesTab';
 import { ExpenseDetailSheet } from './ExpenseDetailSheet';
 import { ExpenseFormSheet } from './ExpenseFormSheet';
@@ -25,6 +30,13 @@ import type { GroupCtx } from './types';
 
 type Tab = 'gastos' | 'saldos' | 'personas';
 
+interface GroupSnapshot {
+  b: Awaited<ReturnType<typeof loadGroupBundle>>;
+  e: ExpenseRow[];
+  s: SettlementRow[];
+  f: FinalTransfer[];
+}
+
 export function GroupView({ groupId }: { groupId: string }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -34,10 +46,13 @@ export function GroupView({ groupId }: { groupId: string }) {
   const [settlements, setSettlements] = useState<SettlementRow[]>([]);
   const [finalTransfers, setFinalTransfers] = useState<FinalTransfer[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // Sin señal: se muestra lo último guardado en el celular (desde cuándo).
+  const [offlineSince, setOfflineSince] = useState<string | null>(null);
+  const [pending, setPending] = useState<QueuedExpense[]>([]);
   const [tab, setTab] = useState<Tab>('gastos');
   const [sheet, setSheet] = useState<
     | { kind: 'share'; first?: boolean } | { kind: 'whoami' } | { kind: 'new' } | { kind: 'detail'; id: string }
-    | { kind: 'edit'; id: string } | { kind: 'pago'; draft?: SettlementDraft } | { kind: 'ajustes' } | { kind: 'finalizar' } | null
+    | { kind: 'edit'; id: string } | { kind: 'pago'; draft?: SettlementDraft } | { kind: 'ajustes' } | { kind: 'finalizar' } | { kind: 'avisos' } | null
   >(null);
   const pageRef = useRef(0);
   // Filtro de moneda de la lista de gastos (en un ref para no rearmar el tiempo real al cambiarlo).
@@ -63,8 +78,18 @@ export function GroupView({ groupId }: { groupId: string }) {
       setSettlements(s);
       setFinalTransfers(f);
       setError(null);
+      setOfflineSince(null);
+      saveSnapshot<GroupSnapshot>(groupId, { b, e, s, f });
     } catch (err) {
-      setError((err as Error).message);
+      const snap = isOfflineError(err) ? loadSnapshot<GroupSnapshot>(groupId) : null;
+      if (!snap) return setError((err as Error).message);
+      setBundle(snap.data.b);
+      setExpenses(snap.data.e);
+      setHasMore(false);
+      setSettlements(snap.data.s);
+      setFinalTransfers(snap.data.f);
+      setError(null);
+      setOfflineSince(snap.savedAt);
     }
   }, [groupId]);
 
@@ -76,9 +101,20 @@ export function GroupView({ groupId }: { groupId: string }) {
       clearTimeout(timer);
       timer = setTimeout(() => void reload(), 300);
     });
+    // Gastos cargados sin señal: se muestran hasta que se suben; al subirse, se recarga.
+    const onQueue = () => {
+      setPending(pendingFor(groupId));
+      if (navigator.onLine) void reload();
+    };
+    const onOnline = () => void reload();
+    setPending(pendingFor(groupId));
+    window.addEventListener(QUEUE_EVENT, onQueue);
+    window.addEventListener('online', onOnline);
     return () => {
       clearTimeout(timer);
       unsubscribe();
+      window.removeEventListener(QUEUE_EVENT, onQueue);
+      window.removeEventListener('online', onOnline);
     };
   }, [groupId, reload]);
 
@@ -148,6 +184,8 @@ export function GroupView({ groupId }: { groupId: string }) {
           <Link href="/grupos" aria-label="Volver a mis grupos" className="text-2xl text-stone-400">‹</Link>
           <span className="text-3xl">{group.emoji}</span>
           <h1 className="flex-1 truncate text-xl font-semibold text-marca-oscuro">{group.name}</h1>
+          <button onClick={() => setSheet({ kind: 'avisos' })} aria-label="Avisos"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-lg text-stone-500 active:bg-stone-200">🔔</button>
           {me.role === 'owner' && group.status === 'activo' && (
             <button onClick={() => setSheet({ kind: 'ajustes' })} aria-label="Ajustes del grupo"
               className="flex h-9 w-9 items-center justify-center rounded-full text-xl text-stone-500 active:bg-stone-200">⚙︎</button>
@@ -172,6 +210,11 @@ export function GroupView({ groupId }: { groupId: string }) {
           </span>
         </button>
 
+        {offlineSince && (
+          <p className="mt-2 rounded-lg bg-stone-200 px-3 py-1.5 text-sm text-stone-700">
+            📵 Sin conexión. Estás viendo lo guardado el {formatDateTime(offlineSince)}. Podés cargar gastos igual.
+          </p>
+        )}
         {group.status === 'finalizado' && (
           <button onClick={() => setTab('saldos')} className="mt-2 w-full rounded-lg bg-sol/20 px-3 py-1.5 text-left text-sm text-stone-800">
             🏁 Grupo finalizado: ya no se cargan gastos. <span className="font-medium underline">Ver el resumen final</span>
@@ -189,6 +232,28 @@ export function GroupView({ groupId }: { groupId: string }) {
       </header>
 
       <div className="pt-3">
+        {tab === 'gastos' && pending.length > 0 && (
+          <section className="mb-4 rounded-2xl border border-dashed border-stone-300 bg-white p-4">
+            <h2 className="font-semibold">Por subir ({pending.length})</h2>
+            <p className="text-sm text-stone-500">Se suben solos cuando vuelva la señal. Los saldos se actualizan después.</p>
+            <ul className="mt-2 divide-y divide-stone-100">
+              {pending.map((q) => (
+                <li key={q.payload.id} className="py-2">
+                  <div className="flex justify-between gap-2">
+                    <span className="truncate">⏳ {q.payload.description}</span>
+                    <span className="font-medium tabular-nums">{formatMoney(q.payload.amount_cents, q.payload.currency)}</span>
+                  </div>
+                  {q.error && (
+                    <p className="mt-1 text-sm text-en-contra">
+                      No se pudo subir: {q.error}{' '}
+                      <button onClick={() => discardQueued(q.payload.id)} className="underline">Descartar</button>
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {tab === 'gastos' && (
           <ExpensesTab ctx={ctx} expenses={expenses} hasMore={hasMore} onMore={loadMore}
             summaries={summaries} filter={currencyFilter} onFilter={changeFilter}
@@ -254,6 +319,7 @@ export function GroupView({ groupId }: { groupId: string }) {
         <ExpenseDetailSheet ctx={ctx} expenseId={sheet.id} onClose={() => setSheet(null)}
           onEdit={() => setSheet({ kind: 'edit', id: sheet.id })} />
       )}
+      {sheet?.kind === 'avisos' && <NotificationsSheet onClose={() => setSheet(null)} />}
       {sheet?.kind === 'finalizar' && <FinalizeSheet ctx={ctx} summaries={summaries} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'ajustes' && <GroupSettingsSheet ctx={ctx} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'pago' && <SettlementSheet ctx={ctx} draft={sheet.draft} onClose={() => setSheet(null)} />}

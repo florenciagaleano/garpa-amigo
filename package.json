@@ -1,6 +1,6 @@
 {
   "name": "garpa-amigo",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "description": "Garpa Amigo: dividí los gastos del viaje, la salida o la casa sin pelearte.",
   "author": "Flor",
@@ -21,6 +21,7 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/web-push": "^3.6.4",
     "postcss": "^8.5.34",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.6.0",
@@ -37,6 +38,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
+    "web-push": "^3.6.7",
     "zod": "^4.6.7"
   },
   "engines": {

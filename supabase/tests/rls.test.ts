@@ -46,6 +46,17 @@ async function admin<T = Record<string, unknown>>(sql: string, params: unknown[]
   return (await db.query<T>(sql, params)).rows;
 }
 
+/** Ejecuta como el servidor (clave secreta): solo para funciones de avisos. */
+async function asService<T = Record<string, unknown>>(sql: string, params: unknown[] = []) {
+  await db.exec('reset role');
+  await db.exec('set role service_role');
+  try {
+    return (await db.query<T>(sql, params)).rows;
+  } finally {
+    await db.exec('reset role');
+  }
+}
+
 let groupId: string;
 let editorToken: string;
 let viewerToken: string;
@@ -517,5 +528,130 @@ describe('finalizar el grupo', () => {
     expect(acts.map((a) => a.action)).toContain('reabrir');
     // Se puede volver a finalizar con lo que falta (solo Juan → Flor).
     await as(users.flor, 'select public.finalize_group($1, $2::jsonb)', [gid, JSON.stringify([ok()[1]])]);
+  });
+});
+
+describe('panel /admin', () => {
+  it('nadie que no sea superadmin ve las métricas', async () => {
+    await expect(as(users.flor, 'select public.admin_metrics()')).rejects.toThrow('No autorizado');
+    await expect(as(null, 'select public.admin_metrics()')).rejects.toThrow(/permission denied/);
+  });
+
+  it('nadie se puede hacer superadmin solo', async () => {
+    await expect(as(users.flor, 'update profiles set is_superadmin = true where id = $1', [users.flor]))
+      .rejects.toThrow(/permission denied/);
+  });
+
+  it('la superadmin ve las métricas sacadas de la base', async () => {
+    await admin('update profiles set is_superadmin = true where id = $1', [users.flor]);
+    try {
+      const [r] = await as<{ m: Record<string, unknown> }>(users.flor, 'select public.admin_metrics() as m');
+      const m = r!.m as { groups_per_day: unknown[]; groups_total: number; by_link: number; by_link_created_group: number; avg_people: number };
+      expect(m.groups_per_day).toHaveLength(30);
+      expect(m.groups_total).toBeGreaterThanOrEqual(2);
+      const [byLink] = await admin<{ n: number }>(`select count(*)::int n from profiles where acquired_via = 'link_compartido'`);
+      expect(m.by_link).toBe(byLink!.n);
+      expect(m.by_link).toBeGreaterThanOrEqual(2); // Barbi y Juan entraron por link
+      expect(m.by_link_created_group).toBeGreaterThanOrEqual(1); // Juan después creó su propio grupo
+      expect(m.by_link_created_group).toBeLessThan(m.by_link); // Barbi no
+      expect(Number(m.avg_people)).toBeGreaterThan(0);
+    } finally {
+      await admin('update profiles set is_superadmin = false where id = $1', [users.flor]);
+    }
+  });
+});
+
+describe('avisos', () => {
+  let gid: string;
+  let aFlor: string, aBarbi: string;
+  const sub = (n: string) => [`https://push.example.com/${n}`, 'p256dh-' + n, 'auth-' + n, 'test'];
+  const claim = (actor: string, event: string, ref: string) =>
+    asService<{ user_id: string; endpoint: string; payload: Record<string, unknown> }>(
+      'select * from public.claim_notifications($1, $2, $3)', [actor, event, ref]);
+
+  beforeAll(async () => {
+    const [g] = await as<{ create_group: string }>(users.flor,
+      `select public.create_group('Avisos', 'salida', '', 'ARS', array['Flor','Barbi','Juan'], 'Flor')`);
+    gid = g!.create_group;
+    const ps = await as<{ id: string; name: string }>(users.flor, 'select id, name from participants where group_id = $1', [gid]);
+    aFlor = ps.find((p) => p.name === 'Flor')!.id;
+    aBarbi = ps.find((p) => p.name === 'Barbi')!.id;
+    const aJuan = ps.find((p) => p.name === 'Juan')!.id;
+    const links = await as<{ kind: string; token: string }>(users.flor, 'select kind, token from share_links where group_id = $1', [gid]);
+    await as(users.juan, 'select * from public.join_group($1)', [links.find((l) => l.kind === 'editor')!.token]);
+    await as(users.barbi, 'select * from public.join_group($1)', [links.find((l) => l.kind === 'viewer')!.token]);
+    await as(users.barbi, 'select public.claim_participant($1, $2)', [gid, aBarbi]);
+    await saveExpense(users.flor, expense({
+      group_id: gid,
+      payers: [{ participant_id: aFlor, amount_cents: 900000 }],
+      splits: [aFlor, aBarbi, aJuan].map((p) => ({ participant_id: p, input_value: 1, owed_cents: 300000 })),
+    }));
+  });
+
+  it('cada uno guarda su suscripción y no ve las de los demás', async () => {
+    await expect(as(users.juan, 'select public.save_push_subscription($1, $2, $3, $4)', ['http://inseguro', 'a', 'b', 'x']))
+      .rejects.toThrow('inválida');
+    await as(users.juan, 'select public.save_push_subscription($1, $2, $3, $4)', sub('juan'));
+    await as(users.barbi, 'select public.save_push_subscription($1, $2, $3, $4)', sub('barbi'));
+    expect(await as(users.flor, 'select * from push_subscriptions')).toHaveLength(0);
+    expect(await as(users.juan, 'select * from push_subscriptions')).toHaveLength(1);
+    await expect(as(users.flor, 'select * from notification_log')).rejects.toThrow(/permission denied/);
+  });
+
+  it('elegir destinatarios es solo del servidor', async () => {
+    await expect(as(users.flor, 'select * from public.claim_notifications($1, $2, $3)', [users.flor, 'gasto_nuevo', gid]))
+      .rejects.toThrow(/permission denied/);
+    await expect(as(users.flor, 'select * from public.claim_debt_reminders()')).rejects.toThrow(/permission denied/);
+  });
+
+  it('gasto nuevo: avisa a los demás una sola vez', async () => {
+    const e = expense({ group_id: gid, description: 'Pizza', payers: [{ participant_id: aFlor, amount_cents: 900000 }],
+      splits: [{ participant_id: aFlor, input_value: 1, owed_cents: 900000 }] });
+    await saveExpense(users.flor, e);
+    expect(await claim(users.juan, 'gasto_nuevo', e.id)).toHaveLength(0); // Juan no lo cargó
+    const rows = await claim(users.flor, 'gasto_nuevo', e.id);
+    expect(rows.map((r) => r.user_id).sort()).toEqual([users.barbi, users.juan].sort());
+    expect(rows[0]!.payload).toMatchObject({ kind: 'gasto_nuevo', actor_name: 'Flor', description: 'Pizza', amount_cents: 900000 });
+    expect(await claim(users.flor, 'gasto_nuevo', e.id)).toHaveLength(0); // no se repite
+  });
+
+  it('quien apaga un aviso no lo recibe', async () => {
+    await as(users.barbi, `select public.set_notification_pref('gasto_nuevo', false)`);
+    const e = expense({ group_id: gid, description: 'Helado', payers: [{ participant_id: aFlor, amount_cents: 900000 }],
+      splits: [{ participant_id: aFlor, input_value: 1, owed_cents: 900000 }] });
+    await saveExpense(users.flor, e);
+    const rows = await claim(users.flor, 'gasto_nuevo', e.id);
+    expect(rows.map((r) => r.user_id)).toEqual([users.juan]);
+    await as(users.barbi, `select public.set_notification_pref('gasto_nuevo', true)`);
+  });
+
+  it('grupo finalizado: cada uno sabe cuánto tiene que pagar', async () => {
+    const transfers = [
+      { from: aBarbi, to: aFlor, currency: 'ARS', amount_cents: 300000 },
+      { from: (await admin<{ id: string }>(`select id from participants where group_id = $1 and name = 'Juan'`, [gid]))[0]!.id,
+        to: aFlor, currency: 'ARS', amount_cents: 300000 },
+    ];
+    await as(users.flor, 'select public.finalize_group($1, $2::jsonb)', [gid, JSON.stringify(transfers)]);
+    expect(await claim(users.juan, 'grupo_finalizado', gid)).toHaveLength(0);
+    const rows = await claim(users.flor, 'grupo_finalizado', gid);
+    const barbi = rows.find((r) => r.user_id === users.barbi)!;
+    expect(barbi.payload.pays).toEqual([{ name: 'Flor', amount_cents: 300000, currency: 'ARS' }]);
+    expect(await claim(users.flor, 'grupo_finalizado', gid)).toHaveLength(0);
+  });
+
+  it('recordatorio: a los 3 días, uno solo, a quien debe', async () => {
+    const remind = () => asService<{ user_id: string; payload: Record<string, unknown> }>('select * from public.claim_debt_reminders()');
+    expect((await remind()).filter((r) => r.payload.group_id === gid)).toHaveLength(0); // todavía no pasaron 3 días
+    await admin(`update groups set finalized_at = now() - interval '4 days' where id = $1`, [gid]);
+    const rows = (await remind()).filter((r) => r.payload.group_id === gid);
+    expect(rows).toHaveLength(1); // Juan no eligió quién es, así que no se sabe qué debe
+    expect(rows[0]!.user_id).toBe(users.barbi);
+    expect(rows[0]!.payload).toMatchObject({ to_name: 'Flor', amount_cents: 300000 });
+    expect((await remind()).filter((r) => r.payload.group_id === gid)).toHaveLength(0);
+  });
+
+  it('el servidor borra suscripciones vencidas', async () => {
+    await asService('select public.drop_push_subscription($1)', ['https://push.example.com/juan']);
+    expect(await as(users.juan, 'select * from push_subscriptions')).toHaveLength(0);
   });
 });

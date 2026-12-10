@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { myGroups, type Group, type Role } from '@/lib/groups/api';
+import { isOfflineError, loadSnapshot, saveSnapshot } from '@/lib/offline/store';
 
 type Item = Group & { role: Role };
 
@@ -11,7 +12,17 @@ export default function MisGrupos() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    myGroups().then(setGroups).catch((e: Error) => setError(e.message));
+    myGroups()
+      .then((list) => {
+        setGroups(list);
+        saveSnapshot('mis-grupos', list);
+      })
+      .catch((e: Error) => {
+        // Sin señal: la última lista guardada en el celular.
+        const snap = isOfflineError(e) ? loadSnapshot<Item[]>('mis-grupos') : null;
+        if (snap) setGroups(snap.data);
+        else setError(e.message);
+      });
   }, []);
 
   return (

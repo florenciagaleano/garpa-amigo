@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { AnalyticsProvider } from '@/components/AnalyticsProvider';
 import { Footer } from '@/components/Footer';
+import { OfflineSync } from '@/components/OfflineSync';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="es-AR">
       <body className="min-h-dvh antialiased">
         <AnalyticsProvider />
+        <OfflineSync />
         <div className="mx-auto flex min-h-dvh max-w-md flex-col px-4">
           <main className="flex-1">{children}</main>
           <Footer />
