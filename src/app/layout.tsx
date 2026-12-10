@@ -10,6 +10,16 @@ export const metadata: Metadata = {
   authors: [{ name: 'Flor' }],
   creator: 'Flor',
   applicationName: 'Garpa Amigo',
+  // Netlify define URL en el build; así la vista previa en WhatsApp usa la dirección real.
+  metadataBase: new URL(process.env.URL ?? 'http://localhost:3000'),
+  openGraph: {
+    type: 'website',
+    locale: 'es_AR',
+    siteName: 'Garpa Amigo',
+    title: 'Garpa Amigo · Dividí los gastos sin pelearte',
+    description: 'Viajes, salidas, la casa compartida. Sin registrarte, en pesos y dólares, y anda sin señal.',
+    images: [{ url: '/brand/logo.png', alt: 'Garpa Amigo' }],
+  },
 };
 
 export const viewport: Viewport = {

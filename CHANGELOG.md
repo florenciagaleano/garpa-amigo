@@ -5,6 +5,19 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 
 ## [Sin publicar]
 
+## [0.7.0] - 2026-12-10
+
+### Agregado
+- **Landing** en la portada: qué es, un viaje de ejemplo ("Bariloche con amigos") con quién le paga a quién calculado por el mismo motor de la app (pesos y dólares por separado), cómo funciona en 3 pasos, qué tiene, preguntas frecuentes y "Crear grupo gratis".
+- Si en ese dispositivo ya hay grupos, la portada lleva directo a "Tus grupos" (así la app instalada abre donde importa). Con `/?inicio` se ve igual la landing.
+- **Instalar la app** en el celu y la compu: botón directo en Chrome y Edge (Android y compu) e instrucciones para iPhone, Android y Mac. Está en la landing y al pie de "Tus grupos"; si ya está instalada, no molesta.
+- Páginas de **Privacidad** (Ley 25.326, con el texto de la Agencia de Acceso a la Información Pública) y **Términos**, con links al pie de todas las pantallas.
+- Vista previa linda al compartir el link (título, descripción y logo).
+- Test del viaje de ejemplo con las cuentas hechas a mano (144 tests en total).
+
+### Para publicar
+- Opcional: `NEXT_PUBLIC_CONTACT_EMAIL` en Netlify para mostrar un mail de contacto en Privacidad y Términos.
+
 ## [0.6.0] - 2026-12-10
 
 ### Agregado

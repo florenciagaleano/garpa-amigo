@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { InstallApp } from '@/components/InstallApp';
 import { myGroups, type Group, type Role } from '@/lib/groups/api';
 import { isOfflineError, loadSnapshot, saveSnapshot } from '@/lib/offline/store';
 
@@ -57,6 +58,11 @@ export default function MisGrupos() {
           </li>
         ))}
       </ul>
+      {groups && groups.length > 0 && (
+        <div className="mt-8">
+          <InstallApp compact />
+        </div>
+      )}
     </div>
   );
 }
