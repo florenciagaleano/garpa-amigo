@@ -7,6 +7,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 
 ### Corregido
 - Los headers de seguridad (CSP, X-Frame-Options, etc.) pasan a `next.config.ts`: en Netlify, los de `netlify.toml` no llegaban a las páginas, solo a imágenes y archivos.
+- Privacidad ya no dice que un grupo se puede borrar desde sus ajustes (esa opción todavía no existe): se pide por contacto.
 
 ## [0.7.0] - 2026-12-10
 

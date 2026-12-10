@@ -42,8 +42,8 @@ export default function Privacidad() {
 
       <h2>Tus derechos</h2>
       <p>
-        Podés pedir ver, corregir o borrar tus datos. Quien creó un grupo puede borrarlo desde sus ajustes. Para cualquier
-        otro pedido, <Contact />. Respondemos dentro de los plazos de la ley (10 días para el acceso, 5 días hábiles para
+        Podés pedir ver, corregir o borrar tus datos, o que se borre un grupo entero. Para hacerlo,
+        <Contact />. Respondemos dentro de los plazos de la ley (10 días para el acceso, 5 días hábiles para
         corregir o borrar).
       </p>
       <p className="text-sm text-stone-500">
