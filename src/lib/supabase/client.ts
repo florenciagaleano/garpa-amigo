@@ -19,7 +19,18 @@ export function supabaseBrowser(): SupabaseClient {
  * Se asegura de que haya una sesión. Si la persona nunca entró, crea una
  * cuenta anónima (sin email ni contraseña). Devuelve el id interno.
  */
-export async function ensureSession(): Promise<string> {
+export function ensureSession(): Promise<string> {
+  // Varias partes de la pantalla la piden a la vez: compartimos la misma promesa
+  // para no crear dos cuentas anónimas para la misma persona.
+  inFlight ??= startSession().finally(() => {
+    inFlight = undefined;
+  });
+  return inFlight;
+}
+
+let inFlight: Promise<string> | undefined;
+
+async function startSession(): Promise<string> {
   const sb = supabaseBrowser();
   const { data } = await sb.auth.getUser();
   if (data.user) return data.user.id;

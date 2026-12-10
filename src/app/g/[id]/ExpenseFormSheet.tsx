@@ -11,6 +11,7 @@ import { loadExpenseDetail, saveExpense } from '@/lib/groups/api';
 import {
   buildExpensePayload, defaultForm, formFromExpense, guessCategory, type ExpenseFormState,
 } from '@/lib/groups/expense-form';
+import { preferredCurrency, rememberCurrency } from '@/lib/groups/last-currency';
 import type { GroupCtx } from './types';
 
 const SPLIT_LABEL: Record<SplitType, string> = { iguales: 'Iguales', montos: 'Montos', porcentajes: '%', partes: 'Partes' };
@@ -20,7 +21,7 @@ export function ExpenseFormSheet({ ctx, expenseId, onClose }: { ctx: GroupCtx; e
   const ids = ctx.active.map((p) => p.id);
   const [form, setForm] = useState<ExpenseFormState | null>(() =>
     expenseId ? null : defaultForm({
-      participantIds: ids, meId: ctx.me.participant_id, currency: ctx.group.default_currency, today: todayInBuenosAires(),
+      participantIds: ids, meId: ctx.me.participant_id, currency: preferredCurrency(ctx.group.id, ctx.group.default_currency), today: todayInBuenosAires(),
       defaultShares: Object.fromEntries(ctx.active.map((p) => [p.id, p.default_shares])),
     }),
   );
@@ -62,6 +63,7 @@ export function ExpenseFormSheet({ ctx, expenseId, onClose }: { ctx: GroupCtx; e
     setSaving(true);
     try {
       await saveExpense(r.payload);
+      rememberCurrency(ctx.group.id, r.payload.currency);
       track({ name: 'gasto_cargado', props: { division: r.payload.split_type, moneda: r.payload.currency, varios_pagaron: r.payload.payers.length > 1 } });
       await ctx.reload();
       onClose();

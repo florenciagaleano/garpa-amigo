@@ -13,6 +13,7 @@ export type GroupType = 'viaje' | 'salida' | 'casa' | 'proyecto' | 'otro';
 export interface Group {
   id: string; name: string; emoji: string; type: GroupType; status: 'activo' | 'finalizado';
   default_currency: Currency; share_contacts_with_viewers: boolean;
+  start_date: string | null; end_date: string | null;
 }
 export interface Participant { id: string; name: string; color: string | null; default_shares: number; sort_order: number; archived_at: string | null }
 export interface Contact { participant_id: string; alias_cbu: string | null; email: string | null }
@@ -72,7 +73,7 @@ export async function loadGroupBundle(groupId: string) {
   const uid = await ensureSession();
   const sb = supabaseBrowser();
   const [g, p, m, c, l, b, t] = await Promise.all([
-    sb.from('groups').select('id, name, emoji, type, status, default_currency, share_contacts_with_viewers').eq('id', groupId).maybeSingle(),
+    sb.from('groups').select('id, name, emoji, type, status, default_currency, share_contacts_with_viewers, start_date, end_date').eq('id', groupId).maybeSingle(),
     sb.from('participants').select('id, name, color, default_shares, sort_order, archived_at').eq('group_id', groupId).order('sort_order').order('created_at'),
     sb.from('group_members').select('role, participant_id').eq('group_id', groupId).eq('user_id', uid).maybeSingle(),
     sb.from('participant_contacts').select('participant_id, alias_cbu, email'),
@@ -94,13 +95,16 @@ export async function loadGroupBundle(groupId: string) {
   };
 }
 
-export async function loadExpenses(groupId: string, page: number) {
+export async function loadExpenses(groupId: string, page: number, currency?: Currency) {
   const from = page * PAGE_SIZE;
-  const { data, error } = await supabaseBrowser()
+  await ensureSession();
+  let q = supabaseBrowser()
     .from('expenses')
     .select('id, description, category, spent_on, currency, amount_cents, split_type, created_at, expense_payers(participant_id, amount_cents)')
     .eq('group_id', groupId)
-    .is('deleted_at', null)
+    .is('deleted_at', null);
+  if (currency) q = q.eq('currency', currency);
+  const { data, error } = await q
     .order('spent_on', { ascending: false })
     .order('created_at', { ascending: false })
     .range(from, from + PAGE_SIZE - 1);
@@ -108,7 +112,15 @@ export async function loadExpenses(groupId: string, page: number) {
   return (data ?? []) as ExpenseRow[];
 }
 
+/** Ajustes del grupo (solo quien lo creó; la base lo controla con RLS). */
+export async function updateGroup(groupId: string, fields: Partial<Pick<Group,
+  'name' | 'emoji' | 'type' | 'default_currency' | 'share_contacts_with_viewers' | 'start_date' | 'end_date'>>) {
+  const { error } = await supabaseBrowser().from('groups').update(fields).eq('id', groupId);
+  fail(error);
+}
+
 export async function loadSettlements(groupId: string) {
+  await ensureSession();
   const { data, error } = await supabaseBrowser()
     .from('settlements')
     .select('id, from_participant, to_participant, currency, amount_cents, paid_on, note')

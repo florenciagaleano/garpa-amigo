@@ -8,6 +8,7 @@ import { SharePanel } from '@/components/SharePanel';
 import { Sheet } from '@/components/ui';
 import { summariesFromRows, type CurrencySummary } from '@/lib/calc/balances';
 import { formatMoney } from '@/lib/calc/money';
+import type { Currency } from '@/lib/calc/types';
 import {
   PAGE_SIZE, claimParticipant, loadExpenses, loadGroupBundle, loadSettlements, subscribeToGroup,
   type ExpenseRow, type SettlementRow,
@@ -16,6 +17,7 @@ import { BalancesTab } from './BalancesTab';
 import { ExpenseDetailSheet } from './ExpenseDetailSheet';
 import { ExpenseFormSheet } from './ExpenseFormSheet';
 import { ExpensesTab } from './ExpensesTab';
+import { GroupSettingsSheet } from './GroupSettingsSheet';
 import { PeopleTab } from './PeopleTab';
 import { SettlementSheet, type SettlementDraft } from './SettlementSheet';
 import type { GroupCtx } from './types';
@@ -33,15 +35,18 @@ export function GroupView({ groupId }: { groupId: string }) {
   const [tab, setTab] = useState<Tab>('gastos');
   const [sheet, setSheet] = useState<
     | { kind: 'share'; first?: boolean } | { kind: 'whoami' } | { kind: 'new' } | { kind: 'detail'; id: string }
-    | { kind: 'edit'; id: string } | { kind: 'pago'; draft?: SettlementDraft } | null
+    | { kind: 'edit'; id: string } | { kind: 'pago'; draft?: SettlementDraft } | { kind: 'ajustes' } | null
   >(null);
   const pageRef = useRef(0);
+  // Filtro de moneda de la lista de gastos (en un ref para no rearmar el tiempo real al cambiarlo).
+  const [currencyFilter, setCurrencyFilter] = useState<Currency | null>(null);
+  const filterRef = useRef<Currency | null>(null);
 
   const reload = useCallback(async () => {
     try {
       const [b, e, s] = await Promise.all([
         loadGroupBundle(groupId),
-        loadExpenses(groupId, 0),
+        loadExpenses(groupId, 0, filterRef.current ?? undefined),
         loadSettlements(groupId),
       ]);
       if (!b.group || !b.me) {
@@ -84,10 +89,19 @@ export function GroupView({ groupId }: { groupId: string }) {
 
   async function loadMore() {
     const next = pageRef.current + 1;
-    const more = await loadExpenses(groupId, next);
+    const more = await loadExpenses(groupId, next, filterRef.current ?? undefined);
     pageRef.current = next;
     setExpenses((prev) => [...prev, ...more]);
     setHasMore(more.length === PAGE_SIZE);
+  }
+
+  async function changeFilter(c: Currency | null) {
+    filterRef.current = c;
+    setCurrencyFilter(c);
+    pageRef.current = 0;
+    const list = await loadExpenses(groupId, 0, c ?? undefined);
+    setExpenses(list);
+    setHasMore(list.length === PAGE_SIZE);
   }
 
   const summaries: CurrencySummary[] = useMemo(() => {
@@ -129,6 +143,10 @@ export function GroupView({ groupId }: { groupId: string }) {
           <Link href="/grupos" aria-label="Volver a mis grupos" className="text-2xl text-stone-400">‹</Link>
           <span className="text-3xl">{group.emoji}</span>
           <h1 className="flex-1 truncate text-xl font-semibold text-marca-oscuro">{group.name}</h1>
+          {me.role === 'owner' && group.status === 'activo' && (
+            <button onClick={() => setSheet({ kind: 'ajustes' })} aria-label="Ajustes del grupo"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-xl text-stone-500 active:bg-stone-200">⚙︎</button>
+          )}
           {editorLink && (
             <button onClick={() => setSheet({ kind: 'share' })} className="rounded-full border border-stone-300 bg-white px-3 py-1.5 text-sm font-medium">
               Compartir
@@ -166,6 +184,7 @@ export function GroupView({ groupId }: { groupId: string }) {
       <div className="pt-3">
         {tab === 'gastos' && (
           <ExpensesTab ctx={ctx} expenses={expenses} hasMore={hasMore} onMore={loadMore}
+            summaries={summaries} filter={currencyFilter} onFilter={changeFilter}
             onOpen={(id) => setSheet({ kind: 'detail', id })} onNew={() => setSheet({ kind: 'new' })} />
         )}
         {tab === 'saldos' && (
@@ -216,6 +235,7 @@ export function GroupView({ groupId }: { groupId: string }) {
         <ExpenseDetailSheet ctx={ctx} expenseId={sheet.id} onClose={() => setSheet(null)}
           onEdit={() => setSheet({ kind: 'edit', id: sheet.id })} />
       )}
+      {sheet?.kind === 'ajustes' && <GroupSettingsSheet ctx={ctx} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'pago' && <SettlementSheet ctx={ctx} draft={sheet.draft} onClose={() => setSheet(null)} />}
     </div>
   );

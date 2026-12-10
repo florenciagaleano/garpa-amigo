@@ -386,3 +386,15 @@ describe('límite de intentos', () => {
     );
   });
 });
+
+describe('ajustes del grupo', () => {
+  it('solo quien lo creó cambia la moneda por defecto; quien puede cargar, no', async () => {
+    await as(users.juan, `update groups set default_currency = 'USD' where id = $1`, [groupId]);
+    let [g] = await admin<{ default_currency: string }>('select default_currency from groups where id = $1', [groupId]);
+    expect(g!.default_currency).toBe('ARS');
+    await as(users.flor, `update groups set default_currency = 'USD', start_date = '2027-01-10' where id = $1`, [groupId]);
+    [g] = await admin<{ default_currency: string }>('select default_currency from groups where id = $1', [groupId]);
+    expect(g!.default_currency).toBe('USD');
+    await as(users.flor, `update groups set default_currency = 'ARS', start_date = null where id = $1`, [groupId]);
+  });
+});

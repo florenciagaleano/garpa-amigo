@@ -7,6 +7,7 @@ import { formatMoney, parseMoney } from '@/lib/calc/money';
 import type { Currency } from '@/lib/calc/types';
 import { formatDecimal } from '@/lib/groups/expense-form';
 import { addSettlement } from '@/lib/groups/api';
+import { preferredCurrency } from '@/lib/groups/last-currency';
 import type { GroupCtx } from './types';
 
 export interface SettlementDraft { from: string; to: string; currency: Currency; amountCents: number }
@@ -15,7 +16,7 @@ export interface SettlementDraft { from: string; to: string; currency: Currency;
 export function SettlementSheet({ ctx, draft, onClose }: { ctx: GroupCtx; draft?: SettlementDraft; onClose: () => void }) {
   const [from, setFrom] = useState(draft?.from ?? ctx.me.participant_id ?? '');
   const [to, setTo] = useState(draft?.to ?? '');
-  const [currency, setCurrency] = useState<Currency>(draft?.currency ?? ctx.group.default_currency);
+  const [currency, setCurrency] = useState<Currency>(() => draft?.currency ?? preferredCurrency(ctx.group.id, ctx.group.default_currency));
   const [amount, setAmount] = useState(draft ? formatDecimal(draft.amountCents, 2) : '');
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);

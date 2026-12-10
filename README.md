@@ -41,6 +41,13 @@ Los tests de seguridad (`supabase/tests`) corren las migraciones reales en un Po
 5. **Authentication → URL Configuration**: Site URL = la dirección de Netlify.
 6. Para entrar al panel `/admin` (etapa 7): en SQL Editor, `update profiles set is_superadmin = true where id = '<tu id>';`
 
+### Datos de ejemplo (solo para probar)
+
+`supabase/seed.sql` crea dos grupos de demo: **Bariloche 2027** (5 personas, gastos en pesos y en dólares, un pago ya hecho)
+y **Birras del viernes** (3 personas, una división por porcentajes). Con la CLI de Supabase en local se cargan solos con
+`supabase db reset`. **No lo corras en el proyecto real**: crea un usuario de demo. Los tests (`npm test`) verifican que
+estos datos den los saldos esperados.
+
 ## Deploy en Netlify
 
 1. Subir el repositorio a GitHub.

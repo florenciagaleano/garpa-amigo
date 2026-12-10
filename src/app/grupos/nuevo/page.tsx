@@ -5,15 +5,10 @@ import { useState, type KeyboardEvent } from 'react';
 import { Button, Chip, ErrorBox } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { createGroup, type GroupType } from '@/lib/groups/api';
+import { GROUP_TYPES } from '@/lib/groups/group-types';
 import type { Currency } from '@/lib/calc/types';
 
-const TYPES: { value: GroupType; label: string; emoji: string }[] = [
-  { value: 'viaje', label: 'Viaje', emoji: '✈️' },
-  { value: 'salida', label: 'Salida', emoji: '🍻' },
-  { value: 'casa', label: 'Casa', emoji: '🏠' },
-  { value: 'proyecto', label: 'Proyecto', emoji: '🧩' },
-  { value: 'otro', label: 'Otro', emoji: '💸' },
-];
+const TYPES = GROUP_TYPES;
 
 /** Crear grupo en una sola pantalla: nombre, tipo y personas. Lo demás, opcional. */
 export default function NuevoGrupo() {

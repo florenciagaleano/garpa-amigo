@@ -5,6 +5,22 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 
 ## [Sin publicar]
 
+## [0.4.0] - 2026-12-10
+
+### Agregado
+- Ajustes del grupo (solo para quien lo creó, botón ⚙︎): nombre, emoji, tipo, fechas, moneda por defecto y si quienes solo ven pueden ver los alias.
+- La app recuerda en cada celular la última moneda que usaste en cada grupo: si cargás varios gastos en dólares, no tenés que cambiarla cada vez.
+- En Gastos: total gastado por moneda ("Gastaron $ 50.000 y US$ 200 en total") y filtro Todos / Pesos / Dólares cuando hay de las dos.
+- Datos de ejemplo (`supabase/seed.sql`): un viaje a Bariloche con 5 personas en pesos y dólares, y una salida con 3 personas.
+- Tests de los datos de ejemplo (saldos calculados a mano), de la moneda recordada y de que solo quien creó el grupo cambia sus ajustes (110 tests en total).
+
+### Cambiado
+- La etapa de "monedas y cotizaciones" queda solo en monedas: pesos y dólares siempre por separado, sin cotización ni conversión.
+
+### Corregido
+- Si alguien abría el link de un grupo por primera vez, sin sesión, podía ver "No tenés permiso" en vez de cargar bien.
+- Se evita crear dos cuentas anónimas para la misma persona cuando varias partes de la pantalla piden la sesión a la vez.
+
 ## [0.3.0] - 2026-12-07
 
 ### Agregado

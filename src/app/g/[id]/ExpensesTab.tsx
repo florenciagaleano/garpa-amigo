@@ -1,9 +1,12 @@
 'use client';
 
+import type React from 'react';
 import { PersonAvatar } from '@/components/PersonAvatar';
-import { CATEGORY_LABEL } from '@/components/ui';
+import { CATEGORY_LABEL, Chip } from '@/components/ui';
+import type { CurrencySummary } from '@/lib/calc/balances';
 import { formatDate, todayInBuenosAires } from '@/lib/calc/dates';
 import { formatMoney } from '@/lib/calc/money';
+import type { Currency } from '@/lib/calc/types';
 import type { ExpenseRow } from '@/lib/groups/api';
 import type { GroupCtx } from './types';
 
@@ -16,9 +19,36 @@ function dayLabel(iso: string) {
   return formatDate(iso);
 }
 
-export function ExpensesTab({ ctx, expenses, hasMore, onMore, onOpen, onNew }: {
+export function ExpensesTab({ ctx, expenses, hasMore, onMore, onOpen, onNew, summaries, filter, onFilter }: {
   ctx: GroupCtx; expenses: ExpenseRow[]; hasMore: boolean; onMore: () => void; onOpen: (id: string) => void; onNew: () => void;
+  summaries: CurrencySummary[]; filter: Currency | null; onFilter: (c: Currency | null) => void;
 }) {
+  const spent = summaries.filter((s) => s.totalSpentCents > 0);
+  // Total gastado por moneda y, si hay de las dos, filtro para ver solo pesos o solo dólares.
+  const header = spent.length > 0 && (
+    <div className="mb-4 space-y-3">
+      <p className="text-sm text-stone-600">
+        Gastaron {spent.map((s) => <strong key={s.currency} className="font-semibold text-stone-800">{formatMoney(s.totalSpentCents, s.currency)}</strong>)
+          .reduce<React.ReactNode[]>((acc, el, i) => (i === 0 ? [el] : [...acc, ' y ', el]), [])} en total
+      </p>
+      {spent.length > 1 && (
+        <div className="flex gap-2">
+          <Chip active={filter === null} onClick={() => onFilter(null)}>Todos</Chip>
+          <Chip active={filter === 'ARS'} onClick={() => onFilter('ARS')}>$ Pesos</Chip>
+          <Chip active={filter === 'USD'} onClick={() => onFilter('USD')}>US$ Dólares</Chip>
+        </div>
+      )}
+    </div>
+  );
+
+  if (expenses.length === 0 && filter) {
+    return (
+      <div>
+        {header}
+        <p className="mt-8 text-center text-stone-500">No hay gastos en {filter === 'USD' ? 'dólares' : 'pesos'}.</p>
+      </div>
+    );
+  }
   if (expenses.length === 0) {
     return (
       <div className="mt-12 text-center">
@@ -38,6 +68,7 @@ export function ExpensesTab({ ctx, expenses, hasMore, onMore, onOpen, onNew }: {
 
   return (
     <div className="space-y-5">
+      {header}
       {[...byDay.entries()].map(([day, list]) => (
         <section key={day}>
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-stone-500">{dayLabel(day)}</h3>
