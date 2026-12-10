@@ -8,55 +8,5 @@
   NODE_VERSION = "22"
   NEXT_TELEMETRY_DISABLED = "1"
 
-# ---------- Headers de seguridad ----------
-# CSP preparada para Supabase y PostHog. Cuando se sumen anuncios (AdSense),
-# agregar sus dominios acá (ver README, sección "Anuncios").
-[[headers]]
-  for = "/*"
-  [headers.values]
-    Content-Security-Policy = """\
-      default-src 'self'; \
-      script-src 'self' 'unsafe-inline' https://us-assets.i.posthog.com; \
-      style-src 'self' 'unsafe-inline'; \
-      img-src 'self' data: blob: https://*.supabase.co; \
-      font-src 'self' data:; \
-      connect-src 'self' https://*.supabase.co wss://*.supabase.co https://us.i.posthog.com https://us-assets.i.posthog.com; \
-      worker-src 'self' blob:; \
-      manifest-src 'self'; \
-      frame-ancestors 'none'; \
-      base-uri 'self'; \
-      form-action 'self'; \
-      object-src 'none'; \
-      upgrade-insecure-requests"""
-    Strict-Transport-Security = "max-age=63072000; includeSubDomains; preload"
-    X-Frame-Options = "DENY"
-    X-Content-Type-Options = "nosniff"
-    Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "camera=(self), microphone=(), geolocation=(), payment=()"
-    Cross-Origin-Opener-Policy = "same-origin"
-
-# Los links de invitación nunca se mandan como "referer" a otros sitios.
-[[headers]]
-  for = "/u/*"
-  [headers.values]
-    Referrer-Policy = "no-referrer"
-    X-Robots-Tag = "noindex, nofollow"
-
-[[headers]]
-  for = "/g/*"
-  [headers.values]
-    X-Robots-Tag = "noindex, nofollow"
-
-# El link del resumen final tampoco se filtra ni se indexa.
-[[headers]]
-  for = "/r/*"
-  [headers.values]
-    Referrer-Policy = "no-referrer"
-    X-Robots-Tag = "noindex, nofollow"
-
-# El service worker se revisa siempre (si no, las actualizaciones tardan en llegar).
-[[headers]]
-  for = "/sw.js"
-  [headers.values]
-    Cache-Control = "no-cache"
-    Content-Type = "application/javascript; charset=utf-8"
+# Los headers de seguridad están en next.config.ts: en Netlify, los de este archivo
+# no llegan a las páginas de Next.js (solo a los archivos estáticos).

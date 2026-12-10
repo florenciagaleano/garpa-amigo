@@ -5,6 +5,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 
 ## [Sin publicar]
 
+### Corregido
+- Los headers de seguridad (CSP, X-Frame-Options, etc.) pasan a `next.config.ts`: en Netlify, los de `netlify.toml` no llegaban a las páginas, solo a imágenes y archivos.
+
 ## [0.7.0] - 2026-12-10
 
 ### Agregado

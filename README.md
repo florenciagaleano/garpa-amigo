@@ -51,7 +51,7 @@ estos datos den los saldos esperados.
 ## Deploy en Netlify
 
 1. Subir el repositorio a GitHub.
-2. Netlify → **Add new site → Import from Git** → elegir el repositorio. Netlify lee `netlify.toml` (build, headers de seguridad).
+2. Netlify → **Add new site → Import from Git** → elegir el repositorio. Netlify lee `netlify.toml` (build).
 3. **Site configuration → Environment variables**: cargar las variables de la tabla de arriba.
 4. Cada push a `main` publica la app; cada pull request genera un *deploy preview*.
 
@@ -69,7 +69,7 @@ estos datos den los saldos esperados.
 
 - RLS activado en todas las tablas, con tests en `supabase/tests/rls.test.ts`.
 - Links compartidos con tokens aleatorios de 64 caracteres; se pueden regenerar para revocar el acceso.
-- Headers de seguridad (CSP, HSTS, X-Frame-Options, Referrer-Policy) en `netlify.toml`.
+- Headers de seguridad (CSP, HSTS, X-Frame-Options, Referrer-Policy) en `next.config.ts` (en Netlify, los de `netlify.toml` no llegan a las páginas).
 - Dependabot activado (`.github/dependabot.yml`) y `npm audit` en cada build de CI.
 
 ## Documentación
