@@ -19,8 +19,8 @@ jobs:
           cache: npm
       - name: No hay tests salteados (.skip / .only)
         run: |
-          if grep -rnE "\b(it|test|describe)\.(skip|only)\(" src supabase/tests; then
-            echo "::error::Hay tests con .skip o .only. Sacalos antes de mergear."
+          if grep -rnE "\b(it|test|describe)\.(skip|only|todo|skipIf|runIf)\b" src supabase/tests; then
+            echo "::error::Hay tests con .skip/.only/.todo/.skipIf/.runIf. Sacalos antes de mergear."
             exit 1
           fi
       - name: Tests de la guardia de Claude

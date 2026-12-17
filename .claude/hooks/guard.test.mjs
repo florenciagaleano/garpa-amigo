@@ -31,6 +31,35 @@ test('push a main en todas sus formas', () => {
   blocked('git push origin', ctx('master'));
 });
 
+test('huecos que encontró el reviewer', () => {
+  blocked('git push origin HEAD', ctx('main'));
+  blocked('git push -u origin @', ctx('main'));
+  allowed('git push -u origin HEAD', ctx('feat/x'));
+  blocked('git --no-pager push origin main');
+  blocked('git -p push origin main');
+  blocked('git --git-dir=.git push origin main');
+  blocked('bash -c "git push origin main"');
+  blocked("sh -c 'git push origin main && echo ok'");
+  blocked('cmd /c git push origin main');
+  blocked('pwsh -Command git push origin main');
+  blocked('& git push origin main');
+  blocked('& "C:/Program Files/Git/cmd/git.exe" push origin main');
+  blocked('git push origin $(echo main)');
+  blocked('git push origin +feat/x');
+  blocked('git config alias.p "push origin main"');
+  blocked('gh alias set p "pr merge"');
+  blocked('git commit -am x');
+  blocked('git commit -a -m x');
+  blocked('git commit --all -m x');
+  blocked('git add -A && git commit -m x');
+  blocked('git add . ; git commit -m x');
+  allowed('git add -A');
+  allowed('git add src/a.ts && git commit -m x');
+  blocked('git add config/google-services.json');
+  blocked('git add service-account-prod.json');
+  blocked('netlify env:set X 1');
+});
+
 test('force, mirror, all y borrado remoto', () => {
   blocked('git push --force origin feat/x');
   blocked('git push -f origin feat/x');
@@ -113,10 +142,18 @@ test('como hook real: lee JSON de stdin y sale con 2', () => {
   assert.equal(run('git status').status, 0);
   assert.equal(run('git commit -m x').status, 2); // commit en main
 
+  // guard.json se ignora si el repo no es `taller` (ej. un agente lo creó en una app)
   mkdirSync(join(repo, '.claude'));
-  writeFileSync(join(repo, '.claude', 'guard.json'), '{"allowCommitOnMain": true}');
+  writeFileSync(join(repo, '.claude', 'guard.json'), '{"allowCommitOnMain": true, "allowPushToMain": true}');
+  spawnSync('git', ['remote', 'add', 'origin', 'https://github.com/florenciagaleano/garpa-amigo.git'], { cwd: repo });
+  assert.equal(run('git commit -m x').status, 2);
+  assert.equal(run('git push origin main').status, 2);
+
+  // en `taller` sí se respeta
+  spawnSync('git', ['remote', 'set-url', 'origin', 'https://github.com/florenciagaleano/taller.git'], { cwd: repo });
   assert.equal(run('git commit -m x').status, 0);
-  assert.equal(run('git push origin main').status, 2); // el push sigue bloqueado
+  assert.equal(run('git push origin main').status, 0);
+  assert.equal(run('git push --force origin main').status, 2); // force nunca
 
   const bad = spawnSync(process.execPath, [guard], { input: 'no es json', encoding: 'utf8' });
   assert.equal(bad.status, 0);

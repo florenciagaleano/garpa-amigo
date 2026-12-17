@@ -21,4 +21,7 @@ coverage/
 *.p12
 *.pem
 key.properties
+*.key
+google-services.json
+service-account*.json
 *.tsbuildinfo
