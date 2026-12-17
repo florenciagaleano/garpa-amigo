@@ -23,5 +23,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|sw.js|.*\\.(?:png|jpg|svg|webp|ico)$).*)'],
+  // `.well-known/`: assetlinks.json tiene que responder directo, sin tocar la sesión.
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|icons/|manifest.webmanifest|sw.js|\\.well-known/|.*\\.(?:png|jpg|svg|webp|ico)$).*)'],
 };
