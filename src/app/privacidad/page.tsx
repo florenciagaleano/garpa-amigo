@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { LegalPage, Contact } from '@/components/LegalPage';
 
 export const metadata: Metadata = { title: 'Privacidad' };
 
 export default function Privacidad() {
   return (
-    <LegalPage title="Política de privacidad" updated="10 de diciembre de 2026">
+    <LegalPage title="Política de privacidad" updated="17 de diciembre de 2026">
       <p>
         Garpa Amigo es una app para dividir gastos entre amigos, hecha por Flor. Acá explicamos qué datos se guardan,
         para qué y qué podés hacer con ellos, según la Ley 25.326 de Protección de los Datos Personales.
@@ -13,18 +14,24 @@ export default function Privacidad() {
 
       <h2>Qué datos guardamos</h2>
       <ul>
-        <li><b>Una cuenta anónima</b> por dispositivo: un código al azar. No pedimos mail, teléfono ni contraseña.</li>
+        <li><b>Una cuenta anónima</b> por dispositivo: un código al azar, la fecha en que empezaste a usar la app y si
+          llegaste directo o por un link que te compartieron. No pedimos mail, teléfono ni contraseña.</li>
         <li><b>Lo que cargás en los grupos</b>: nombre del grupo, nombres o apodos de las personas, gastos, pagos y, si los
-          ponés, alias o CBU y mail de cada participante.</li>
-        <li><b>Avisos</b>: si los activás, la dirección técnica que da tu navegador para mandarte notificaciones.</li>
-        <li><b>Uso de la app</b>: estadísticas anónimas (por ejemplo, “se creó un grupo”), sin cookies. Nunca se mandan
-          nombres, montos, alias ni el contenido de los gastos.</li>
+          ponés, alias o CBU y mail de cada participante. También un historial de cambios del grupo (qué se cargó, editó o
+          borró y cuándo), para que se pueda revisar.</li>
+        <li><b>Avisos</b>: si los activás, la dirección técnica que da tu navegador para mandarte notificaciones, qué
+          navegador y sistema usás, y qué avisos querés recibir.</li>
+        <li><b>Uso de la app</b>: estadísticas sin cookies (por ejemplo, “se creó un grupo”), asociadas al código al azar de
+          tu cuenta y no a tu nombre. Nunca se mandan nombres, montos, alias ni el contenido de los gastos.</li>
+        <li><b>En tu dispositivo</b>: una copia de lo último que viste y los gastos que cargaste sin señal, para poder usar
+          la app sin conexión.</li>
       </ul>
 
       <h2>Para qué los usamos</h2>
       <p>
         Solo para que la app funcione: mostrar el grupo a quienes tienen el link, hacer las cuentas, mandar los avisos que
-        activaste y entender qué partes de la app se usan para mejorarla. No vendemos ni cedemos datos a terceros.
+        activaste, evitar abusos (por ejemplo, limitar intentos) y entender qué partes de la app se usan para mejorarla. No
+        vendemos ni cedemos datos a terceros, y no hay publicidad dentro de la app.
       </p>
 
       <h2>Quién los ve</h2>
@@ -35,14 +42,25 @@ export default function Privacidad() {
 
       <h2>Dónde se guardan</h2>
       <p>
-        En servicios en la nube que contratamos para que la app funcione: Supabase (base de datos), Netlify (el sitio) y
-        PostHog (estadísticas anónimas). Pueden estar fuera de Argentina. En tu dispositivo también queda una copia de lo
-        último que viste, para poder usar la app sin conexión.
+        En servicios en la nube que usamos para que la app funcione: Supabase (base de datos), Netlify (el sitio) y
+        PostHog (estadísticas). Los avisos viajan cifrados por el servicio de notificaciones de tu navegador (Google, Apple
+        o Mozilla, según el caso). Pueden estar fuera de Argentina. Todo viaja cifrado (HTTPS).
+      </p>
+
+      <h2>Cuánto tiempo</h2>
+      <p>
+        Mientras uses la app. Los datos de un grupo quedan mientras el grupo exista, para que todos puedan ver las cuentas.
+        Podés borrar todo cuando quieras (ver abajo).
       </p>
 
       <h2>Tus derechos</h2>
       <p>
-        Podés pedir ver, corregir o borrar tus datos, o que se borre un grupo entero. Para hacerlo,
+        Podés borrar tu cuenta y tus datos al instante desde la app: <b>Tus grupos → ⚙️ Ajustes → Borrar mis datos</b>.
+        Los grupos que creaste se borran, salvo que alguien más tenga permiso para cargar gastos: en ese caso pasan a esa
+        persona. <Link href="/borrar-datos" className="text-marca underline">Qué se borra y qué no</Link>.
+      </p>
+      <p>
+        También podés pedir ver, corregir o borrar tus datos, o que se borre un grupo entero. Para hacerlo,
         <Contact />. Respondemos dentro de los plazos de la ley (10 días para el acceso, 5 días hábiles para
         corregir o borrar).
       </p>

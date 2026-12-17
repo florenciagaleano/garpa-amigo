@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Términos' };
 
 export default function Terminos() {
   return (
-    <LegalPage title="Términos de uso" updated="10 de diciembre de 2026">
+    <LegalPage title="Términos de uso" updated="17 de diciembre de 2026">
       <p>Al usar Garpa Amigo aceptás estas condiciones. Son cortas, prometido.</p>
 
       <h2>Qué es</h2>
@@ -33,6 +33,13 @@ export default function Terminos() {
         Hacemos lo posible para que funcione siempre y no se pierda nada, pero la app se ofrece “como está”, sin garantías.
         Te recomendamos descargar el PDF o el Excel al cerrar cada grupo. Hoy es gratis; si en el futuro hay funciones
         pagas, se va a avisar antes y lo que ya hiciste no se pierde.
+      </p>
+
+      <h2>Tu cuenta</h2>
+      <p>
+        No hace falta registrarse: cada dispositivo tiene una cuenta anónima. Si borrás la app o los datos del navegador
+        sin haber guardado los links de tus grupos, podés perder el acceso. Podés borrar tu cuenta cuando quieras desde
+        Ajustes (<Link href="/borrar-datos" className="text-marca underline">cómo y qué se borra</Link>).
       </p>
 
       <h2>Datos personales</h2>
