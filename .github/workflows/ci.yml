@@ -17,6 +17,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: No hay tests salteados (.skip / .only)
+        run: |
+          if grep -rnE "\b(it|test|describe)\.(skip|only)\(" src supabase/tests; then
+            echo "::error::Hay tests con .skip o .only. Sacalos antes de mergear."
+            exit 1
+          fi
+      - name: Tests de la guardia de Claude
+        run: node --test .claude/hooks/guard.test.mjs
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
