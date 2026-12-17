@@ -67,6 +67,12 @@ export function assetLinksResponse(env: AssetLinksEnv): Response {
     // Poco cache: si Flor corrige una huella, Google la ve enseguida.
     'Cache-Control': 'public, max-age=300',
   };
-  if (!result.ok) return new Response(JSON.stringify({ error: result.error }), { status: 500, headers });
+  if (!result.ok) {
+    // El error no se cachea: apenas Flor corrige la variable (y redeploya) se ve bien.
+    return new Response(JSON.stringify({ error: result.error }), {
+      status: 500,
+      headers: { ...headers, 'Cache-Control': 'no-store' },
+    });
+  }
   return new Response(JSON.stringify(result.statements), { status: 200, headers });
 }

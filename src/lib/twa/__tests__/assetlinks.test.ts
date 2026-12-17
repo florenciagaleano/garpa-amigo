@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@supabase/ssr', () => ({ createServerClient: vi.fn() }));
 
@@ -63,6 +63,7 @@ describe('assetLinksResponse', () => {
   it('con la config mal responde 500 con el motivo (para que Flor lo vea al verificar)', async () => {
     const res = assetLinksResponse({ ANDROID_PACKAGE_NAME: PKG, ANDROID_SHA256_FINGERPRINTS: 'nada' });
     expect(res.status).toBe(500);
+    expect(res.headers.get('cache-control')).toBe('no-store');
     expect((await res.json()).error).toMatch(/Huella/);
   });
 });
@@ -75,8 +76,9 @@ describe('la ruta', () => {
     const res = GET();
     expect(res.status).toBe(200);
     expect((await res.json())[0].target.sha256_cert_fingerprints).toEqual([FP1, FP2]);
-    vi.unstubAllEnvs();
   });
+
+  afterEach(() => vi.unstubAllEnvs());
 });
 
 describe('proxy (middleware)', () => {
