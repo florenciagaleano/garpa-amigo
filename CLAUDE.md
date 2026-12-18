@@ -5,7 +5,7 @@ Divisor de gastos para grupos (viajes, salidas, casa compartida), en pesos y dó
 ## ⚠️ Lo más importante
 - **Cada push a `main` se publica en producción** (Netlify). Trabajá siempre en una rama y abrí un PR. La guardia (`.claude/hooks/guard.mjs`) lo bloquea igual.
 - Mergear, migraciones a la base real, variables de Netlify, Play Console y firma de la app: **solo Flor**.
-- Si te falta una decisión de producto, plata, textos legales o nombres: anotala en `../taller/brain/PENDIENTES.md`. No la inventes.
+- Si te falta una decisión de producto, plata, textos legales o nombres: anotala en `../taller/brain/pendientes/garpa-amigo.md`. No la inventes.
 
 ## Stack
 Next.js 16 (App Router; el middleware se llama `src/proxy.ts`) · TypeScript · Tailwind v4 · Supabase (Postgres + RLS, cuentas anónimas, realtime) · Netlify (+ función programada `netlify/functions/recordatorios.mts`) · PostHog sin cookies · Web Push (VAPID) · zod.
