@@ -78,6 +78,11 @@ export function DeleteData() {
           <p className="text-sm">
             Grupos borrados: {result.grupos_borrados}. Grupos que pasaron a otra persona: {result.grupos_pasados}.
           </p>
+          {!result.cuenta_borrada && (
+            <p className="text-sm text-stone-500">
+              Tus datos ya no están. La cuenta anónima quedó vacía (sin nada adentro).
+            </p>
+          )}
           <Link href="/?inicio" className="inline-block text-marca underline">Volver al inicio</Link>
         </div>
       )}

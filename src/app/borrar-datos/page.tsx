@@ -51,11 +51,11 @@ export default function BorrarDatos() {
       <ul>
         <li>En los grupos de otras personas quedan los gastos y pagos que cargaste y tu nombre como participante, porque
           son parte de las cuentas de todo el grupo. Ya no quedan asociados a tu cuenta. Si querés que cambien tu nombre ahí,
-          pedíselo a quien creó el grupo o escribinos.</li>
-        <li>Las estadísticas de uso de la app son anónimas (no incluyen nombres, montos ni alias). Si querés que borremos
-          también esas, escribinos.</li>
+          pedíselo a quien creó el grupo o escribinos. El alias, CBU y mail que cargaste para vos sí se borran.</li>
+        <li>Las estadísticas de uso de la app (por ejemplo, “se cargó un gasto”) quedan asociadas al código al azar de tu
+          cuenta, sin nombres, montos ni alias. Si querés que borremos también esas, escribinos.</li>
       </ul>
-      <p>Lo que borrás desde la app se borra de la base en el momento. Nosotros no guardamos copias aparte.</p>
+      <p>Lo que borrás desde la app se borra de la base en el momento. Hoy no hay copias de seguridad aparte.</p>
       <p>
         Más detalles en la <Link href="/privacidad" className="text-marca underline">política de privacidad</Link>.
       </p>

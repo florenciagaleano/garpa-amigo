@@ -10,6 +10,7 @@ export type DeleteResult = { grupos_borrados: number; grupos_pasados: number; cu
  * Origin, tiene que ser el mismo sitio (además las cookies de sesión son SameSite=Lax).
  */
 export function sameOrigin(req: Request): boolean {
+  if (req.headers.get('sec-fetch-site') === 'cross-site') return false;
   const origin = req.headers.get('origin');
   if (!origin) return true;
   try {

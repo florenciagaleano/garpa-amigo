@@ -32,6 +32,8 @@ export async function POST(req: Request) {
   if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
     const { error: delError } = await supabaseAdmin().auth.admin.deleteUser(data.user.id);
     cuenta_borrada = !delError;
+    // Sin datos personales en el log: solo el motivo técnico.
+    if (delError) console.error('borrar cuenta: falló deleteUser', delError.status ?? '', delError.code ?? '');
   }
   await sb.auth.signOut({ scope: 'local' }).catch(() => {});
 

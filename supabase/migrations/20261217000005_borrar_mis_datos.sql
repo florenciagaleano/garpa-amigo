@@ -51,6 +51,11 @@ begin
     end if;
   end loop;
 
+  -- Alias/CBU y mail que cargó en los grupos que siguen (los de la persona que eligió con "Soy X").
+  delete from participant_contacts c
+  using group_members m
+  where m.user_id = uid and m.participant_id = c.participant_id;
+
   -- Rastros en grupos que siguen existiendo: se desvinculan de la cuenta.
   update expenses set created_by_user = null where created_by_user = uid;
   update settlements set created_by_user = null where created_by_user = uid;
@@ -58,7 +63,9 @@ begin
   update groups set finalized_by = null where finalized_by = uid;
   update share_links set created_by = null where created_by = uid;
 
-  -- Al final: los updates de arriba disparan el historial con su id.
+  -- Los updates de arriba disparan el historial ("X editó el pago") sin que nadie haya
+  -- cambiado nada: se borran esas filas (now() es la hora de esta transacción).
+  delete from audit_log where actor_user = uid and created_at = now();
   update audit_log set actor_user = null where actor_user = uid;
   -- También dentro de las fotos "antes/después" del historial.
   update audit_log
@@ -70,6 +77,8 @@ begin
   delete from push_subscriptions where user_id = uid;
   delete from notification_prefs where user_id = uid;
   delete from notification_log where user_id = uid;
+  -- Contadores de intentos (llevan el id en la clave); menos el de este borrado.
+  delete from rate_limits where key like '%:' || uid::text and key <> 'borrar_datos:' || uid::text;
   update profiles
     set display_name = null, acquired_via = null, acquired_via_group_id = null
     where id = uid;

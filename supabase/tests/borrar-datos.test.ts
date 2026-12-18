@@ -86,6 +86,8 @@ let solo: Awaited<ReturnType<typeof createGroup>>; // de Flor, nadie más
 let soloVer: Awaited<ReturnType<typeof createGroup>>; // de Flor, solo con Barbi (viewer)
 let ajeno: Awaited<ReturnType<typeof createGroup>>; // de Juan, Flor es editora
 let ajenoExpense: string;
+let auditAjenoAntes: number;
+let borrado: Awaited<ReturnType<typeof createGroup>>; // de Flor, con editor, pero borrado (deleted_at)
 
 beforeAll(async () => {
   db = new PGlite();
@@ -118,6 +120,15 @@ beforeAll(async () => {
   await as(u.flor, 'select * from public.join_group($1)', [ajeno.editor]);
   ajenoExpense = await addExpense(u.flor, ajeno.id, ajeno.pid('Flor'), [ajeno.pid('Juan'), ajeno.pid('Flor')]);
 
+  // Flor eligió "Soy Flor" en el grupo ajeno y cargó su alias ahí.
+  await as(u.flor, 'select public.claim_participant($1, $2)', [ajeno.id, ajeno.pid('Flor')]);
+  await as(u.flor, `insert into participant_contacts (participant_id, alias_cbu, email) values ($1, 'flor.ajeno', 'f@x.com')`, [ajeno.pid('Flor')]);
+  await addSettlement(u.flor, ajeno.id, ajeno.pid('Juan'), ajeno.pid('Flor'));
+
+  borrado = await createGroup(u.flor, 'Viejo', ['Flor', 'Juan'], 'Flor');
+  await as(u.juan, 'select * from public.join_group($1)', [borrado.editor]);
+  await admin('update groups set deleted_at = now() where id = $1', [borrado.id]);
+
   await admin(`insert into push_subscriptions (user_id, endpoint, p256dh, auth) values ($1, 'https://push.example/flor', 'k', 'a')`, [u.flor]);
   await admin(`insert into notification_prefs (user_id, channel, event, enabled) values ($1, 'push', 'gasto_nuevo', false)`, [u.flor]);
   await admin(`update profiles set display_name = 'Flor', acquired_via = 'directo' where id = $1`, [u.flor]);
@@ -131,8 +142,9 @@ describe('permisos', () => {
   it('nadie puede borrar los datos de otra persona: solo actúa sobre quien llama', async () => {
     const [r] = await as<{ delete_my_data: Record<string, number> }>(u.otro, 'select public.delete_my_data()');
     expect(r!.delete_my_data).toEqual({ grupos_borrados: 0, grupos_pasados: 0 });
-    expect(await count('select 1 from groups')).toBe(4);
-    expect(await count('select 1 from group_members where user_id = $1', [u.flor])).toBe(4);
+    expect(await count('select 1 from groups')).toBe(5);
+    expect(await count('select 1 from group_members where user_id = $1', [u.flor])).toBe(5);
+    auditAjenoAntes = await count('select 1 from audit_log where group_id = $1', [ajeno.id]);
   });
 });
 
@@ -145,7 +157,7 @@ describe('Flor borra sus datos', () => {
   });
 
   it('informa cuántos grupos borró y cuántos pasó', () => {
-    expect(result).toEqual({ grupos_borrados: 2, grupos_pasados: 1 });
+    expect(result).toEqual({ grupos_borrados: 3, grupos_pasados: 1 });
   });
 
   it('el grupo compartido pasa a quien "puede cargar" y no se pierde nada', async () => {
@@ -158,7 +170,7 @@ describe('Flor borra sus datos', () => {
   });
 
   it('los grupos sin nadie con permiso de carga se borran enteros', async () => {
-    for (const gid of [solo.id, soloVer.id]) {
+    for (const gid of [solo.id, soloVer.id, borrado.id]) {
       expect(await count('select 1 from groups where id = $1', [gid])).toBe(0);
       expect(await count('select 1 from participants where group_id = $1', [gid])).toBe(0);
       expect(await count('select 1 from expenses where group_id = $1', [gid])).toBe(0);
@@ -176,6 +188,18 @@ describe('Flor borra sus datos', () => {
     const [e] = await as<{ created_by_user: string | null }>(u.juan, 'select created_by_user from expenses where id = $1', [ajenoExpense]);
     expect(e!.created_by_user).toBeNull();
     expect(await as(u.flor, 'select 1 from groups where id = $1', [ajeno.id])).toHaveLength(0);
+  });
+
+  it('borra el alias, CBU y mail que cargó para sí en grupos ajenos', async () => {
+    expect(await count('select 1 from participant_contacts where participant_id = $1', [ajeno.pid('Flor')])).toBe(0);
+  });
+
+  it('el historial del grupo ajeno no muestra ediciones que no pasaron', async () => {
+    expect(await count('select 1 from audit_log where group_id = $1', [ajeno.id])).toBe(auditAjenoAntes);
+  });
+
+  it('borra sus contadores de intentos (salvo el del borrado)', async () => {
+    expect(await count(`select 1 from rate_limits where key like '%' || $1 and key not like 'borrar_datos:%'`, [u.flor])).toBe(0);
   });
 
   it('no queda su id en ninguna columna de los grupos que siguen', async () => {

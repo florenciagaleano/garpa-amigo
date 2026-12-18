@@ -46,6 +46,9 @@ describe('validaciones', () => {
     expect(sameOrigin(req({}, null))).toBe(true);
     expect(sameOrigin(req({}, 'https://malo.example'))).toBe(false);
     expect(sameOrigin(req({}, 'null'))).toBe(false);
+    const cross = req({}, null);
+    cross.headers.set('sec-fetch-site', 'cross-site');
+    expect(sameOrigin(cross)).toBe(false);
   });
 });
 
