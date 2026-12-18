@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.garpaamigo.app",
+        "sha256_cert_fingerprints": ["2A:12:67:D5:C0:1C:40:12:44:69:CC:5C:0B:6A:13:BE:D7:20:39:64:64:8F:79:2E:B7:28:C6:87:8E:99:CF:40"]
+      }
+    }]
