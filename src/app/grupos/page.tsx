@@ -30,7 +30,10 @@ export default function MisGrupos() {
     <div className="pt-8">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold text-marca-oscuro">Tus grupos</h1>
-        <Link href="/grupos/nuevo" className="rounded-xl bg-marca px-4 py-2.5 font-semibold text-white">+ Nuevo</Link>
+        <div className="flex items-center gap-2">
+          <Link href="/ajustes" aria-label="Ajustes" className="rounded-xl px-3 py-2.5 text-xl">⚙️</Link>
+          <Link href="/grupos/nuevo" className="rounded-xl bg-marca px-4 py-2.5 font-semibold text-white">+ Nuevo</Link>
+        </div>
       </div>
       {error && <p className="mt-6 text-en-contra">{error}</p>}
       {groups === null && !error && <p className="mt-10 text-center text-stone-500">Cargando…</p>}

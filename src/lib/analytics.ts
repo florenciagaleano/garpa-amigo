@@ -60,3 +60,9 @@ export function identify(userId: string) {
   if (!started) return;
   posthog.identify(userId);
 }
+
+/** Olvida el id interno en este dispositivo (después de borrar los datos). */
+export function resetAnalytics() {
+  if (!started) return;
+  posthog.reset();
+}

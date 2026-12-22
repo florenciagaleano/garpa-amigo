@@ -8,6 +8,7 @@ export function Footer() {
         <Link href="/?inicio" className="hover:text-marca">Inicio</Link>
         <Link href="/privacidad" className="hover:text-marca">Privacidad</Link>
         <Link href="/terminos" className="hover:text-marca">Términos</Link>
+        <Link href="/borrar-datos" className="hover:text-marca">Borrar mis datos</Link>
       </nav>
       <p>Hecho por Flor · v{APP_VERSION}</p>
     </footer>
