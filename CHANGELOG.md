@@ -5,6 +5,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 
 ## [Sin publicar]
 
+### Agregado
+- Preparación para **Google Play**: `/.well-known/assetlinks.json` vincula el sitio con la app de Android `com.garpaamigo.app` (paquete TWA hecho con PWABuilder), así se abre sin barra del navegador.
+- El manifest suma `id` fijo y categorías (finanzas, utilidades).
+
 ### Corregido
 - Los headers de seguridad (CSP, X-Frame-Options, etc.) pasan a `next.config.ts`: en Netlify, los de `netlify.toml` no llegaban a las páginas, solo a imágenes y archivos.
 - Privacidad ya no dice que un grupo se puede borrar desde sus ajustes (esa opción todavía no existe): se pide por contacto.
