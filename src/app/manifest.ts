@@ -3,7 +3,7 @@ import type { MetadataRoute } from 'next';
 /** Manifest de la PWA: hace que la app se pueda instalar en el celular. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    // id fijo: identifica la app aunque cambie start_url (lo usan Android y Play).
+    // `id` fija la identidad de la PWA (la usan Chrome y el TWA): no cambiarlo nunca.
     id: '/',
     name: 'Garpa Amigo',
     short_name: 'Garpa Amigo',

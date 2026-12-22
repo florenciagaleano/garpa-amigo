@@ -11,6 +11,17 @@ coverage/
 .env.*
 !.env.example
 
-# Herramientas locales
-.claude/
+# Herramientas locales (la config compartida de Claude sí se versiona; viene de `taller`)
+.claude/settings.local.json
+.claude/guard.json
+
+# Firma de Android: NUNCA al repositorio (respaldar fuera de la compu)
+*.jks
+*.keystore
+*.p12
+*.pem
+key.properties
+*.key
+google-services.json
+service-account*.json
 *.tsbuildinfo
