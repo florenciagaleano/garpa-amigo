@@ -108,12 +108,12 @@ export function renderPdf(r: Report, opts: { logoDataUrl?: string | null; versio
     heading(`Resumen por persona ${label}`);
     autoTable(doc, {
       ...tableBase, startY: y,
-      head: [['Persona', 'Puso', 'Le tocaba', 'Saldo', ...(c.hasLater ? ['Falta vencer'] : [])]],
+      head: [['Persona', 'Puso', 'Le tocaba', 'Saldo', ...(c.hasLater ? ['Hoy', 'Falta vencer'] : [])]],
       body: c.people.map((p) => [pdfSafe(p.name), formatMoney(p.paid, c.currency), formatMoney(p.owed, c.currency), signed(p.balance, c.currency),
-        ...(c.hasLater ? [p.later ? signed(p.later, c.currency) : '-'] : [])]),
-      foot: [['Total gastado', formatMoney(c.totalCents, c.currency), '', '', ...(c.hasLater ? [''] : [])]],
+        ...(c.hasLater ? [signed(p.balance - p.later, c.currency), p.later ? signed(p.later, c.currency) : '-'] : [])]),
+      foot: [['Total gastado', formatMoney(c.totalCents, c.currency), '', '', ...(c.hasLater ? ['', ''] : [])]],
       footStyles: { fillColor: '#E7E5E4', textColor: '#1C1917', fontStyle: 'bold' },
-      columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right', fontStyle: 'bold' }, 4: { halign: 'right' } },
+      columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right', fontStyle: 'bold' }, 4: { halign: 'right' }, 5: { halign: 'right' } },
       didParseCell: (d) => {
         if (d.section === 'body' && d.column.index === 3) {
           const b = c.people[d.row.index]?.balance ?? 0;
