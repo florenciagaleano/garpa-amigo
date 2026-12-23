@@ -103,3 +103,68 @@ begin
           auth.uid(), my_participant(gid), before_snap, after_snap);
   return eid;
 end $$;
+
+-- Aviso de gasto nuevo: suma la cantidad de cuotas ("…: $120.000 en 3 cuotas").
+-- Igual que en 20261211000004_admin_y_avisos.sql, más 'installments'.
+create or replace function public.claim_notifications(p_actor uuid, p_event text, p_ref uuid)
+returns table (user_id uuid, endpoint text, p256dh text, auth text, payload jsonb)
+language plpgsql security definer set search_path = public as $$
+declare
+  e expenses%rowtype;
+  gr groups%rowtype;
+  base jsonb;
+  key_prefix text;
+begin
+  if p_event = 'gasto_nuevo' then
+    select * into e from expenses x
+    where x.id = p_ref and x.deleted_at is null and x.created_by_user = p_actor
+      and x.created_at > now() - interval '1 day';
+    if not found then return; end if;
+    select * into gr from groups where id = e.group_id and deleted_at is null;
+    if not found then return; end if;
+    base := jsonb_build_object(
+      'kind', 'gasto_nuevo', 'group_id', gr.id, 'group_name', gr.name, 'emoji', gr.emoji,
+      'actor_name', coalesce((select name from participants where id = e.created_by_participant), 'Alguien'),
+      'description', e.description, 'amount_cents', e.amount_cents, 'currency', e.currency,
+      'installments', e.installments);
+    key_prefix := 'gasto_nuevo:' || e.id;
+
+  elsif p_event = 'grupo_finalizado' then
+    select * into gr from groups
+    where id = p_ref and deleted_at is null and status = 'finalizado' and finalized_by = p_actor
+      and finalized_at > now() - interval '1 day';
+    if not found then return; end if;
+    base := jsonb_build_object('kind', 'grupo_finalizado', 'group_id', gr.id, 'group_name', gr.name, 'emoji', gr.emoji);
+    -- Si se reabre y se vuelve a finalizar, es un aviso nuevo.
+    key_prefix := 'grupo_finalizado:' || gr.id || ':' || extract(epoch from gr.finalized_at)::bigint;
+
+  else
+    raise exception 'Aviso desconocido.';
+  end if;
+
+  return query
+  with recipients as (
+    select m.user_id, m.participant_id
+    from group_members m
+    where m.group_id = gr.id and m.user_id <> p_actor and wants_push(m.user_id, p_event)
+      and exists (select 1 from push_subscriptions s where s.user_id = m.user_id)
+  ),
+  logged as (
+    insert into notification_log (user_id, dedup_key, channel)
+    select r.user_id, key_prefix || ':' || r.user_id, 'push' from recipients r
+    on conflict (dedup_key) do nothing
+    returning notification_log.user_id
+  )
+  select s.user_id, s.endpoint, s.p256dh, s.auth,
+    base || case when p_event = 'grupo_finalizado' then jsonb_build_object(
+      'pays', coalesce((select jsonb_agg(jsonb_build_object('name', pt.name, 'amount_cents', t.amount_cents, 'currency', t.currency))
+                        from final_transfers t join participants pt on pt.id = t.to_participant
+                        where t.group_id = gr.id and t.status = 'pendiente' and t.from_participant = r.participant_id), '[]'),
+      'gets', coalesce((select jsonb_agg(jsonb_build_object('name', pf.name, 'amount_cents', t.amount_cents, 'currency', t.currency))
+                        from final_transfers t join participants pf on pf.id = t.from_participant
+                        where t.group_id = gr.id and t.status = 'pendiente' and t.to_participant = r.participant_id), '[]'))
+    else '{}'::jsonb end
+  from logged l
+  join recipients r on r.user_id = l.user_id
+  join push_subscriptions s on s.user_id = l.user_id;
+end $$;

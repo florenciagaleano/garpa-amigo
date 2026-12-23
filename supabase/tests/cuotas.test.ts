@@ -151,3 +151,34 @@ describe('editar', () => {
     expect(h).toEqual({ b: 3, a: 9 });
   });
 });
+
+describe('aviso de gasto nuevo', () => {
+  const claim = async (ref: string) => {
+    await db.exec('reset role');
+    await db.exec('set role service_role');
+    try {
+      return (await db.query<{ payload: Record<string, unknown> }>(
+        'select payload from public.claim_notifications($1, $2, $3)', [flor, 'gasto_nuevo', ref])).rows;
+    } finally {
+      await db.exec('reset role');
+    }
+  };
+
+  it('lleva la cantidad de cuotas (null si es un gasto común)', async () => {
+    const juan = randomUUID();
+    await admin('insert into auth.users (id) values ($1)', [juan]);
+    const [editor] = await admin<{ token: string }>(`select token from share_links where group_id = $1 and kind = 'editor'`, [gid]);
+    await as(juan, 'select * from public.join_group($1)', [editor!.token]);
+    await as(juan, 'select public.save_push_subscription($1, $2, $3, $4)', ['https://push.example.com/juan', 'p', 'a', 'test']);
+
+    const conCuotas = payload({ installments: 6, first_installment_on: '2027-01-10' });
+    await save(conCuotas);
+    const [a] = await claim(conCuotas.id);
+    expect(a!.payload).toMatchObject({ kind: 'gasto_nuevo', installments: 6, amount_cents: 12_000_000 });
+
+    const comun = payload();
+    await save(comun);
+    const [b] = await claim(comun.id);
+    expect(b!.payload.installments).toBeNull();
+  });
+});
