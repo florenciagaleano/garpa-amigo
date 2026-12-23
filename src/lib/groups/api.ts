@@ -160,6 +160,7 @@ export async function markFinalTransfer(id: string, paid: boolean) {
 
 /** Gastos en cuotas del grupo (para "Hoy" y "Falta vencer" en Saldos). */
 export async function loadInstallmentExpenses(groupId: string) {
+  await ensureSession();
   const { data, error } = await supabaseBrowser()
     .from('expenses')
     .select('id, currency, amount_cents, installments, first_installment_on, payers:expense_payers(participant_id, amount_cents), splits:expense_splits(participant_id, owed_cents)')

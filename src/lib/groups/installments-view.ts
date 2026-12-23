@@ -79,10 +79,10 @@ export function monthLabel(date: string): string {
   return `${MONTHS[Number(m) - 1]} ${y}`;
 }
 
-/** Texto de la etiqueta de la lista: "Cuota 2 de 3", "3 cuotas · empieza ene. 2027" o "3 cuotas · terminado". */
+/** Texto de la etiqueta de la lista: "Cuota 2 de 3", "3 cuotas · empieza ene. 2027" o "3 cuotas · terminadas". */
 export function installmentTag(plan: InstallmentPlan, today: string): string {
   const l = installmentLabel(plan, today);
   if (l.kind === 'en_curso') return `Cuota ${l.current} de ${l.count}`;
-  if (l.kind === 'terminado') return `${l.count} cuotas · terminado`;
+  if (l.kind === 'terminado') return `${l.count} cuotas · terminadas`;
   return `${l.count} cuotas · empieza ${monthLabel(l.firstDueOn)}`;
 }

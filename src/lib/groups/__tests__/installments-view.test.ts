@@ -36,7 +36,7 @@ describe('etiqueta de la lista', () => {
   it('textos', () => {
     expect(installmentTag(plan, '2026-12-23')).toBe('3 cuotas · empieza ene. 2027');
     expect(installmentTag(plan, '2027-02-10')).toBe('Cuota 2 de 3');
-    expect(installmentTag(plan, '2027-04-01')).toBe('3 cuotas · terminado');
+    expect(installmentTag(plan, '2027-04-01')).toBe('3 cuotas · terminadas');
     expect(monthLabel('2027-12-01')).toBe('dic. 2027');
   });
 });
