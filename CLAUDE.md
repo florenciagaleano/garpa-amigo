@@ -2,10 +2,17 @@
 
 Divisor de gastos para grupos (viajes, salidas, casa compartida), en pesos y dólares por separado. PWA publicada en https://garpa-amigo.netlify.app y empaquetada para Google Play como TWA (PWABuilder).
 
+## Antes de empezar
+Leé el estado de las apps (sitios publicados, Netlify, Google Play, firma y qué falta). Puede que lo que vas a proponer ya exista:
+```bash
+gh api repos/florenciagaleano/taller/contents/brain/apps.md -H "Accept: application/vnd.github.raw"
+```
+Si cambiás algo de eso, actualizá `brain/apps.md` en `taller`.
+
 ## ⚠️ Lo más importante
 - **Cada push a `main` se publica en producción** (Netlify). Trabajá siempre en una rama y abrí un PR. La guardia (`.claude/hooks/guard.mjs`) lo bloquea igual.
 - Mergear, migraciones a la base real, variables de Netlify, Play Console y firma de la app: **solo Flor**.
-- Si te falta una decisión de producto, plata, textos legales o nombres: anotala en `../taller/brain/PENDIENTES.md`. No la inventes.
+- Si te falta una decisión de producto, plata, textos legales o nombres: anotala en `../taller/brain/pendientes/garpa-amigo.md`. No la inventes.
 
 ## Stack
 Next.js 16 (App Router; el middleware se llama `src/proxy.ts`) · TypeScript · Tailwind v4 · Supabase (Postgres + RLS, cuentas anónimas, realtime) · Netlify (+ función programada `netlify/functions/recordatorios.mts`) · PostHog sin cookies · Web Push (VAPID) · zod.
