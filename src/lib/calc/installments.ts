@@ -90,6 +90,8 @@ export interface Installment {
  * Cronograma de un gasto en cuotas. La parte de cada persona (lo que pagó y lo que le
  * toca) se reparte en cuotas por separado, así que sumando las cuotas de una persona
  * da EXACTO lo de esa persona en el gasto.
+ * Ojo: dentro de UNA cuota, la suma entre todas las personas puede no dar 0 por 1 o 2
+ * centavos (se redondea por persona). No importa para lo que se muestra, que es por persona.
  */
 export function installmentSchedule(expense: ExpenseWithInstallments): Installment[] {
   const plan = expense.installments;
