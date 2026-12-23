@@ -11,13 +11,14 @@ import { summariesFromRows, type CurrencySummary } from '@/lib/calc/balances';
 import { formatMoney } from '@/lib/calc/money';
 import type { Currency } from '@/lib/calc/types';
 import {
-  PAGE_SIZE, claimParticipant, loadExpenses, loadFinalTransfers, loadGroupBundle, loadSettlements, subscribeToGroup,
+  PAGE_SIZE, claimParticipant, loadExpenses, loadFinalTransfers, loadGroupBundle, loadInstallmentExpenses, loadSettlements, subscribeToGroup,
   type ExpenseRow, type FinalTransfer, type SettlementRow,
 } from '@/lib/groups/api';
 import {
   QUEUE_EVENT, discardQueued, isOfflineError, loadSnapshot, pendingFor, saveSnapshot, type QueuedExpense,
 } from '@/lib/offline/store';
 import { formatDateTime } from '@/lib/calc/dates';
+import type { InstallmentExpenseRow } from '@/lib/groups/installments-view';
 import { BalancesTab } from './BalancesTab';
 import { ExpenseDetailSheet } from './ExpenseDetailSheet';
 import { ExpenseFormSheet } from './ExpenseFormSheet';
@@ -35,6 +36,8 @@ interface GroupSnapshot {
   e: ExpenseRow[];
   s: SettlementRow[];
   f: FinalTransfer[];
+  /** Gastos en cuotas (falta en copias guardadas antes de que existieran). */
+  c?: InstallmentExpenseRow[];
 }
 
 export function GroupView({ groupId }: { groupId: string }) {
@@ -45,6 +48,7 @@ export function GroupView({ groupId }: { groupId: string }) {
   const [hasMore, setHasMore] = useState(false);
   const [settlements, setSettlements] = useState<SettlementRow[]>([]);
   const [finalTransfers, setFinalTransfers] = useState<FinalTransfer[]>([]);
+  const [installmentExpenses, setInstallmentExpenses] = useState<InstallmentExpenseRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   // Sin señal: se muestra lo último guardado en el celular (desde cuándo).
   const [offlineSince, setOfflineSince] = useState<string | null>(null);
@@ -61,11 +65,12 @@ export function GroupView({ groupId }: { groupId: string }) {
 
   const reload = useCallback(async () => {
     try {
-      const [b, e, s, f] = await Promise.all([
+      const [b, e, s, f, c] = await Promise.all([
         loadGroupBundle(groupId),
         loadExpenses(groupId, 0, filterRef.current ?? undefined),
         loadSettlements(groupId),
         loadFinalTransfers(groupId),
+        loadInstallmentExpenses(groupId),
       ]);
       if (!b.group || !b.me) {
         setError('No encontramos este grupo o no tenés acceso. Pedile el link a quien lo creó.');
@@ -77,9 +82,10 @@ export function GroupView({ groupId }: { groupId: string }) {
       setHasMore(e.length === PAGE_SIZE);
       setSettlements(s);
       setFinalTransfers(f);
+      setInstallmentExpenses(c);
       setError(null);
       setOfflineSince(null);
-      saveSnapshot<GroupSnapshot>(groupId, { b, e, s, f });
+      saveSnapshot<GroupSnapshot>(groupId, { b, e, s, f, c });
     } catch (err) {
       const snap = isOfflineError(err) ? loadSnapshot<GroupSnapshot>(groupId) : null;
       if (!snap) return setError((err as Error).message);
@@ -88,6 +94,7 @@ export function GroupView({ groupId }: { groupId: string }) {
       setHasMore(false);
       setSettlements(snap.data.s);
       setFinalTransfers(snap.data.f);
+      setInstallmentExpenses(snap.data.c ?? []);
       setError(null);
       setOfflineSince(snap.savedAt);
     }
@@ -263,6 +270,7 @@ export function GroupView({ groupId }: { groupId: string }) {
           <BalancesTab ctx={ctx} summaries={summaries} settlements={settlements}
             onPay={(draft) => setSheet({ kind: 'pago', draft })}
             finalTransfers={finalTransfers}
+            installmentExpenses={installmentExpenses}
             summaryToken={links.find((l) => l.kind === 'resumen')?.token ?? null}
             onFinalize={() => setSheet({ kind: 'finalizar' })}
             source={{

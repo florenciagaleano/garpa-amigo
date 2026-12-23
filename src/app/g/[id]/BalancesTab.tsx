@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { CATEGORY_LABEL } from '@/components/ui';
 import type { CurrencySummary } from '@/lib/calc/balances';
@@ -11,13 +11,21 @@ import { deleteSettlement, type FinalTransfer, type SettlementRow } from '@/lib/
 import type { ExportSource } from '@/lib/groups/export';
 import { FinalTransfersCard, GroupActions } from './FinalPanel';
 import type { SettlementDraft } from './SettlementSheet';
+import { todayInBuenosAires } from '@/lib/calc/dates';
+import { dueByPerson, monthLabel, type InstallmentExpenseRow } from '@/lib/groups/installments-view';
 import type { GroupCtx } from './types';
 
-export function BalancesTab({ ctx, summaries, settlements, onPay, finalTransfers, source, summaryToken, onFinalize }: {
+export function BalancesTab({ ctx, summaries, settlements, onPay, finalTransfers, installmentExpenses, source, summaryToken, onFinalize }: {
   ctx: GroupCtx; summaries: CurrencySummary[]; settlements: SettlementRow[]; onPay: (d?: SettlementDraft) => void;
-  finalTransfers: FinalTransfer[]; source: ExportSource; summaryToken: string | null; onFinalize: () => void;
+  finalTransfers: FinalTransfer[]; installmentExpenses: InstallmentExpenseRow[]; source: ExportSource; summaryToken: string | null; onFinalize: () => void;
 }) {
   const finalized = ctx.group.status === 'finalizado';
+  // Cuotas: el saldo es el total (como siempre); esto solo separa lo vencido de lo que falta.
+  // Con el grupo cerrado no se muestra: al cerrar, cada uno paga su parte completa.
+  const due = useMemo(
+    () => (finalized ? new Map() : dueByPerson(summaries, installmentExpenses, todayInBuenosAires())),
+    [finalized, summaries, installmentExpenses],
+  );
   const [copied, setCopied] = useState<string | null>(null);
 
   async function copy(text: string, key: string) {
@@ -44,6 +52,9 @@ export function BalancesTab({ ctx, summaries, settlements, onPay, finalTransfers
             {!finalized && <div className="rounded-2xl bg-white p-4 shadow-sm">
               <h3 className="font-semibold">Quién le paga a quién</h3>
               {transfers.length === 0 && <p className="mt-2 text-a-favor">¡Están todos al día! 🎉</p>}
+              {transfers.length > 0 && due.has(s.currency) && (
+                <p className="mt-1 text-xs text-stone-500">Incluye cuotas que todavía no vencieron. Abajo ves cuánto se debe hoy.</p>
+              )}
               <ul className="mt-3 space-y-3">
                 {transfers.map((t, i) => {
                   const to = ctx.personOf(t.toId);
@@ -84,6 +95,7 @@ export function BalancesTab({ ctx, summaries, settlements, onPay, finalTransfers
               <ul className="mt-3 divide-y divide-stone-100">
                 {s.people.filter((p) => p.paidCents || p.owedCents || p.sentCents || p.receivedCents).map((p) => {
                   const person = ctx.personOf(p.participantId);
+                  const d = due.get(s.currency)?.get(p.participantId);
                   return (
                     <li key={p.participantId} className="flex items-center gap-3 py-2.5">
                       {person && <PersonAvatar name={person.name} color={person.color} size={32} />}
@@ -92,6 +104,12 @@ export function BalancesTab({ ctx, summaries, settlements, onPay, finalTransfers
                         <span className="block text-xs text-stone-500">
                           Puso {formatMoney(p.paidCents, s.currency)} · Le tocaba {formatMoney(p.owedCents, s.currency)}
                         </span>
+                        {d && (
+                          <span className="mt-0.5 block text-xs text-stone-600">
+                            {d.todayCents === 0 ? 'Hoy: al día' : `${d.todayCents < 0 ? 'Hoy debe' : 'Hoy le deben'} ${formatMoney(Math.abs(d.todayCents), s.currency)}`}
+                            {' · '}Falta vencer {formatMoney(Math.abs(d.laterCents), s.currency)}{d.untilOn ? ` (hasta ${monthLabel(d.untilOn)})` : ''}
+                          </span>
+                        )}
                       </span>
                       <span className={`text-right text-sm font-semibold tabular-nums ${p.balanceCents > 0 ? 'text-a-favor' : p.balanceCents < 0 ? 'text-en-contra' : 'text-stone-500'}`}>
                         {p.balanceCents === 0 ? 'Al día' : `${p.balanceCents > 0 ? '+' : '−'}${formatMoney(Math.abs(p.balanceCents), s.currency)}`}
