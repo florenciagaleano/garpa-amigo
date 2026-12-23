@@ -1,6 +1,7 @@
 -- =====================================================================
 -- Gastos en cuotas (plan aprobado por Flor el 23/12).
--- Se aplica a mano en el SQL Editor de Supabase (Flor).
+-- Se aplica a mano en el SQL Editor de Supabase (Flor), UNA sola vez y todo junto
+-- (si se corre dos veces, falla en "add column" sin cambiar nada).
 --
 -- Dos columnas nuevas en expenses: cantidad de cuotas y fecha de la primera.
 -- Vacías = gasto común (todos los gastos que ya existen quedan igual).
