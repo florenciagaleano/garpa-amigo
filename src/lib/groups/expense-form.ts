@@ -1,4 +1,5 @@
 import { computeShares } from '../calc/split';
+import { installmentPreview, validateInstallmentPlan } from '../calc/installments';
 import { parseMoney } from '../calc/money';
 import { CalcError, type Category, type Currency, type SplitType } from '../calc/types';
 
@@ -18,6 +19,12 @@ export interface ExpenseFormState {
   splitType: SplitType;
   included: string[]; // ids de quienes participan, en orden
   splitValues: Record<string, string>; // montos, porcentajes o partes según el tipo
+  /** "¿En cuotas?" (apagado por defecto). */
+  installmentsOn: boolean;
+  /** Cantidad como texto: la pone un botón (3, 6, 9, 12) o se escribe con "Otra". */
+  installmentsText: string;
+  /** Fecha de la primera cuota, AAAA-MM-DD. */
+  firstInstallmentOn: string;
 }
 
 export interface ExpensePayload {
@@ -31,6 +38,9 @@ export interface ExpensePayload {
   split_type: SplitType;
   payers: { participant_id: string; amount_cents: number }[];
   splits: { participant_id: string; input_value: number; owed_cents: number }[];
+  /** null = gasto común. Siempre se mandan las dos claves (una app vieja no las manda y la base conserva las que había). */
+  installments: number | null;
+  first_installment_on: string | null;
 }
 
 /** "33,33" → 3333 con 2 decimales; "0,5" → 500 con 3. Devuelve null si no es número. */
@@ -71,6 +81,9 @@ export function defaultForm(opts: {
     splitValues: Object.fromEntries(
       opts.participantIds.map((id) => [id, formatDecimal(opts.defaultShares?.[id] ?? 1000, 3)]),
     ),
+    installmentsOn: false,
+    installmentsText: '3',
+    firstInstallmentOn: opts.today,
   };
 }
 
@@ -123,6 +136,15 @@ export function buildExpensePayload(state: ExpenseFormState, ids: { id: string; 
     if (entries.length === 0) return { ok: false, error: 'Elegí al menos una persona para dividir.' };
 
     const shares = computeShares(amount, state.splitType, entries);
+    let installments: number | null = null;
+    let firstInstallmentOn: string | null = null;
+    if (state.installmentsOn) {
+      const n = /^\d+$/.test(state.installmentsText.trim()) ? Number(state.installmentsText.trim()) : NaN;
+      validateInstallmentPlan({ count: n, firstDueOn: state.firstInstallmentOn });
+      installments = n;
+      firstInstallmentOn = state.firstInstallmentOn;
+    }
+
     const splits = entries.map((e) => ({
       participant_id: e.participantId,
       input_value: e.value,
@@ -142,6 +164,8 @@ export function buildExpensePayload(state: ExpenseFormState, ids: { id: string; 
         split_type: state.splitType,
         payers,
         splits,
+        installments,
+        first_installment_on: firstInstallmentOn,
       },
     };
   } catch (e) {
@@ -157,6 +181,7 @@ export function formFromExpense(
     split_type: SplitType;
     payers: { participant_id: string; amount_cents: number }[];
     splits: { participant_id: string; input_value: number }[];
+    installments?: number | null; first_installment_on?: string | null;
   },
   participantIds: string[],
 ): ExpenseFormState {
@@ -182,6 +207,29 @@ export function formFromExpense(
     splitType: e.split_type,
     included: e.splits.map((s) => s.participant_id),
     splitValues,
+    installmentsOn: Boolean(e.installments),
+    installmentsText: String(e.installments ?? 3),
+    firstInstallmentOn: e.first_installment_on ?? e.spent_on,
+  };
+}
+
+/**
+ * Vista previa de las cuotas: "3 cuotas de $40.000 · a cada uno le tocan $20.000 por mes".
+ * Devuelve null si el formulario todavía no está completo.
+ */
+export function installmentsSummary(payload: ExpensePayload): {
+  count: number; installmentCents: number; even: boolean; samePerPerson: number | null;
+  perPerson: { participant_id: string; cents: number }[];
+} | null {
+  if (!payload.installments) return null;
+  const shares = new Map(payload.splits.filter((s) => s.owed_cents > 0).map((s) => [s.participant_id, s.owed_cents]));
+  const p = installmentPreview(payload.amount_cents, payload.installments, shares);
+  return {
+    count: payload.installments,
+    installmentCents: p.installmentCents,
+    even: p.even,
+    samePerPerson: p.samePerPerson,
+    perPerson: [...p.perPerson].map(([participant_id, cents]) => ({ participant_id, cents })),
   };
 }
 

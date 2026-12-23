@@ -7,9 +7,10 @@ import { track } from '@/lib/analytics';
 import { todayInBuenosAires } from '@/lib/calc/dates';
 import { formatMoney } from '@/lib/calc/money';
 import { CATEGORIES, type SplitType } from '@/lib/calc/types';
+import { INSTALLMENT_PRESETS, MAX_INSTALLMENTS, MIN_INSTALLMENTS } from '@/lib/calc/installments';
 import { loadExpenseDetail, saveExpense } from '@/lib/groups/api';
 import {
-  buildExpensePayload, defaultForm, formFromExpense, guessCategory, type ExpenseFormState,
+  buildExpensePayload, defaultForm, formFromExpense, guessCategory, installmentsSummary, type ExpenseFormState,
 } from '@/lib/groups/expense-form';
 import { preferredCurrency, rememberCurrency } from '@/lib/groups/last-currency';
 import { isOfflineError, queueExpense } from '@/lib/offline/store';
@@ -29,6 +30,7 @@ export function ExpenseFormSheet({ ctx, expenseId, onClose }: { ctx: GroupCtx; e
   );
   const [categoryTouched, setCategoryTouched] = useState(Boolean(expenseId));
   const [advanced, setAdvanced] = useState(false);
+  const [otherCount, setOtherCount] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -40,6 +42,7 @@ export function ExpenseFormSheet({ ctx, expenseId, onClose }: { ctx: GroupCtx; e
         ctx.participants.map((p) => p.id));
       setForm(f);
       setAdvanced(f.splitType !== 'iguales' || f.payerMode === 'varios' || f.included.length !== ids.length);
+      setOtherCount(f.installmentsOn && !(INSTALLMENT_PRESETS as readonly number[]).includes(Number(f.installmentsText)));
     }).catch((e: Error) => setError(e.message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expenseId]);
@@ -74,7 +77,7 @@ export function ExpenseFormSheet({ ctx, expenseId, onClose }: { ctx: GroupCtx; e
         queueExpense(r.payload);
       }
       rememberCurrency(ctx.group.id, r.payload.currency);
-      track({ name: 'gasto_cargado', props: { division: r.payload.split_type, moneda: r.payload.currency, varios_pagaron: r.payload.payers.length > 1 } });
+      track({ name: 'gasto_cargado', props: { division: r.payload.split_type, moneda: r.payload.currency, varios_pagaron: r.payload.payers.length > 1, ...(r.payload.installments ? { cuotas: r.payload.installments } : {}) } });
       await ctx.reload();
       onClose();
     } catch (e) {
@@ -86,6 +89,8 @@ export function ExpenseFormSheet({ ctx, expenseId, onClose }: { ctx: GroupCtx; e
   const perPerson = preview?.ok && form.splitType === 'iguales' && preview.payload.splits.length > 0
     ? `${formatMoney(preview.payload.splits[0]!.owed_cents, form.currency)} cada uno`
     : null;
+  const cuotas = preview?.ok ? installmentsSummary(preview.payload) : null;
+  const nameOf = (id: string) => ctx.participants.find((p) => p.id === id)?.name ?? '';
 
   return (
     <Sheet open onClose={onClose} title={expenseId ? 'Editar gasto' : 'Nuevo gasto'}>
@@ -190,6 +195,60 @@ export function ExpenseFormSheet({ ctx, expenseId, onClose }: { ctx: GroupCtx; e
           <input type="date" value={form.spentOn} onChange={(e) => set({ spentOn: e.target.value })}
             className="rounded-lg border border-stone-300 bg-white px-3 py-2" />
         </label>
+
+        {/* Cuotas: discreto y apagado por defecto. El gasto cuenta entero en los saldos igual. */}
+        <div>
+          <label className="flex items-center justify-between">
+            <span className="text-sm font-medium text-stone-600">¿En cuotas?</span>
+            <input type="checkbox" role="switch" checked={form.installmentsOn}
+              onChange={(e) => set({ installmentsOn: e.target.checked, ...(e.target.checked && !expenseId ? { firstInstallmentOn: form.spentOn } : {}) })}
+              className="h-5 w-9 accent-marca" />
+          </label>
+          {form.installmentsOn && (
+            <div className="mt-3 space-y-3 rounded-xl bg-stone-50 p-3">
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Cantidad de cuotas">
+                {INSTALLMENT_PRESETS.map((n) => (
+                  <Chip key={n} active={!otherCount && form.installmentsText === String(n)}
+                    onClick={() => { setOtherCount(false); set({ installmentsText: String(n) }); }}>{n}</Chip>
+                ))}
+                <Chip active={otherCount} onClick={() => { setOtherCount(true); set({ installmentsText: '' }); }}>Otra</Chip>
+              </div>
+              {otherCount && (
+                <input value={form.installmentsText} inputMode="numeric" autoFocus aria-label="Cantidad de cuotas"
+                  placeholder={`De ${MIN_INSTALLMENTS} a ${MAX_INSTALLMENTS}`}
+                  onChange={(e) => set({ installmentsText: e.target.value.replace(/\D/g, '').slice(0, 2) })}
+                  className="w-32 rounded-lg border border-stone-300 bg-white px-3 py-2 tabular-nums" />
+              )}
+              <label className="flex items-center justify-between">
+                <span className="text-sm text-stone-600">Primera cuota</span>
+                <input type="date" value={form.firstInstallmentOn} onChange={(e) => set({ firstInstallmentOn: e.target.value })}
+                  className="rounded-lg border border-stone-300 bg-white px-3 py-2" />
+              </label>
+              {cuotas && (
+                <div className="text-sm text-stone-700">
+                  <p>
+                    <strong>{cuotas.count} cuotas de {cuotas.even ? '' : 'hasta '}{formatMoney(cuotas.installmentCents, form.currency)}</strong>
+                    {cuotas.samePerPerson !== null && cuotas.perPerson.length > 1 &&
+                      ` · a cada uno le tocan ${formatMoney(cuotas.samePerPerson, form.currency)} por mes`}
+                  </p>
+                  {cuotas.samePerPerson === null && cuotas.perPerson.length > 1 && (
+                    <details className="mt-1">
+                      <summary className="cursor-pointer text-marca">Ver cuánto le toca a cada uno por mes</summary>
+                      <ul className="mt-1 space-y-0.5">
+                        {cuotas.perPerson.map((p) => (
+                          <li key={p.participant_id} className="flex justify-between tabular-nums">
+                            <span>{nameOf(p.participant_id)}</span><span>{formatMoney(p.cents, form.currency)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                  <p className="mt-1 text-xs text-stone-500">Poné el total con interés incluido. En Saldos vas a ver qué ya venció y qué falta vencer.</p>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         <ErrorBox>{error}</ErrorBox>
         <Button onClick={save} disabled={saving} className="w-full py-4 text-lg">{saving ? 'Guardando…' : 'Guardar'}</Button>

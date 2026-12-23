@@ -37,6 +37,8 @@ export const expensePayloadSchema = z.object({
     .array(z.object({ participant_id: uuid, input_value: z.number().int().nonnegative(), owed_cents: z.number().int().nonnegative() }))
     .min(1)
     .max(100),
+  installments: z.number().int().min(2).max(24).nullable().optional(),
+  first_installment_on: isoDate.nullable().optional(),
 });
 
 /** Fotos de tickets: tipo y tamaño permitidos. */

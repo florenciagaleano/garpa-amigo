@@ -7,6 +7,7 @@ import {
   formFromExpense,
   formatDecimal,
   guessCategory,
+  installmentsSummary,
   parseDecimal,
   type ExpenseFormState,
 } from '../expense-form';
@@ -140,5 +141,54 @@ describe('firmas para el historial', () => {
   it('con varios pagadores, cambiar cuánto puso cada uno sí es un cambio', () => {
     expect(payersSignature([{ participant_id: A, amount_cents: 100 }, { participant_id: B, amount_cents: 200 }]))
       .not.toBe(payersSignature([{ participant_id: A, amount_cents: 200 }, { participant_id: B, amount_cents: 100 }]));
+  });
+});
+
+describe('cuotas en el formulario', () => {
+  it('apagado por defecto: se manda como gasto común (las dos claves en null)', () => {
+    const r = buildExpensePayload(base(), ids);
+    expect(r.ok && r.payload).toMatchObject({ installments: null, first_installment_on: null });
+  });
+
+  it('prendido: cantidad y fecha de la primera', () => {
+    const r = buildExpensePayload(base({ installmentsOn: true, installmentsText: '6', firstInstallmentOn: '2027-01-31' }), ids);
+    expect(r.ok && r.payload).toMatchObject({ installments: 6, first_installment_on: '2027-01-31' });
+  });
+
+  it('"Otra" vacía o fuera de 2 a 24 da error claro', () => {
+    for (const t of ['', '1', '25', 'abc', '3,5']) {
+      expect(buildExpensePayload(base({ installmentsOn: true, installmentsText: t }), ids), t)
+        .toEqual({ ok: false, error: 'Las cuotas tienen que ser entre 2 y 24.' });
+    }
+    expect(buildExpensePayload(base({ installmentsOn: true, firstInstallmentOn: '' }), ids))
+      .toEqual({ ok: false, error: 'La fecha de la primera cuota no es válida.' });
+  });
+
+  it('vista previa: "3 cuotas de $3.000 · a cada uno le tocan $1.000 por mes"', () => {
+    const r = buildExpensePayload(base({ installmentsOn: true }), ids);
+    expect(r.ok && installmentsSummary(r.payload)).toMatchObject({ count: 3, installmentCents: 300_000, even: true, samePerPerson: 100_000 });
+  });
+
+  it('vista previa con partes distintas: monto por persona', () => {
+    const r = buildExpensePayload(base({ installmentsOn: true, splitType: 'montos', splitValues: { flor: '6.000', barbi: '3.000', juan: '' } }), ids);
+    const s = r.ok ? installmentsSummary(r.payload) : null;
+    expect(s?.samePerPerson).toBeNull();
+    expect(s?.perPerson).toEqual([{ participant_id: 'flor', cents: 200_000 }, { participant_id: 'barbi', cents: 100_000 }]);
+  });
+
+  it('sin cuotas no hay vista previa', () => {
+    const r = buildExpensePayload(base(), ids);
+    expect(r.ok && installmentsSummary(r.payload)).toBeNull();
+  });
+
+  it('editar: vuelve al formulario con las cuotas; los gastos viejos quedan apagados', () => {
+    const saved = {
+      description: 'Pasajes', category: null, spent_on: '2026-12-20', currency: 'ARS' as const, amount_cents: 900_000, split_type: 'iguales' as const,
+      payers: [{ participant_id: 'flor', amount_cents: 900_000 }],
+      splits: people.map((p) => ({ participant_id: p, input_value: 1 })),
+    };
+    expect(formFromExpense({ ...saved, installments: 9, first_installment_on: '2027-01-10' }, people))
+      .toMatchObject({ installmentsOn: true, installmentsText: '9', firstInstallmentOn: '2027-01-10' });
+    expect(formFromExpense(saved, people)).toMatchObject({ installmentsOn: false, installmentsText: '3', firstInstallmentOn: '2026-12-20' });
   });
 });
