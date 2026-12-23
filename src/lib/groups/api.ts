@@ -1,6 +1,7 @@
 'use client';
 
 import type { Category, Currency, SplitType, Transfer } from '../calc/types';
+import type { InstallmentExpenseRow } from './installments-view';
 import type { BalanceRow, TotalRow } from '../calc/balances';
 import { ensureSession, supabaseBrowser } from '../supabase/client';
 import type { ExpensePayload } from './expense-form';
@@ -22,6 +23,7 @@ export interface ExpenseRow {
   id: string; description: string; category: Category | null; spent_on: string; currency: Currency;
   amount_cents: number; split_type: SplitType; created_at: string;
   expense_payers: { participant_id: string; amount_cents: number }[];
+  installments?: number | null; first_installment_on?: string | null;
 }
 export interface ExpenseDetail extends ExpenseRow {
   expense_splits: { participant_id: string; input_value: number; owed_cents: number }[];
@@ -102,7 +104,7 @@ export async function loadExpenses(groupId: string, page: number, currency?: Cur
   await ensureSession();
   let q = supabaseBrowser()
     .from('expenses')
-    .select('id, description, category, spent_on, currency, amount_cents, split_type, created_at, expense_payers(participant_id, amount_cents)')
+    .select('id, description, category, spent_on, currency, amount_cents, split_type, created_at, installments, first_installment_on, expense_payers(participant_id, amount_cents)')
     .eq('group_id', groupId)
     .is('deleted_at', null);
   if (currency) q = q.eq('currency', currency);
@@ -154,6 +156,20 @@ export async function reopenGroup(groupId: string) {
 export async function markFinalTransfer(id: string, paid: boolean) {
   const { error } = await supabaseBrowser().rpc('mark_final_transfer', { p_id: id, p_paid: paid });
   fail(error);
+}
+
+/** Gastos en cuotas del grupo (para "Hoy" y "Falta vencer" en Saldos). */
+export async function loadInstallmentExpenses(groupId: string) {
+  await ensureSession();
+  const { data, error } = await supabaseBrowser()
+    .from('expenses')
+    .select('id, currency, amount_cents, installments, first_installment_on, payers:expense_payers(participant_id, amount_cents), splits:expense_splits(participant_id, owed_cents)')
+    .eq('group_id', groupId)
+    .is('deleted_at', null)
+    .not('installments', 'is', null)
+    .limit(1000);
+  fail(error);
+  return (data ?? []) as unknown as InstallmentExpenseRow[];
 }
 
 /** Todos los gastos con quién pagó y cómo se dividió, para exportar. */

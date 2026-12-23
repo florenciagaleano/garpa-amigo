@@ -1,6 +1,7 @@
 'use client';
 
 import type React from 'react';
+import { installmentTag } from '@/lib/groups/installments-view';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { CATEGORY_LABEL, Chip } from '@/components/ui';
 import type { CurrencySummary } from '@/lib/calc/balances';
@@ -63,6 +64,7 @@ export function ExpensesTab({ ctx, expenses, hasMore, onMore, onOpen, onNew, sum
     );
   }
 
+  const today = todayInBuenosAires();
   const byDay = new Map<string, ExpenseRow[]>();
   for (const e of expenses) byDay.set(e.spent_on, [...(byDay.get(e.spent_on) ?? []), e]);
 
@@ -86,6 +88,11 @@ export function ExpensesTab({ ctx, expenses, hasMore, onMore, onOpen, onNew, sum
                         {payers.length > 1 ? `Pagaron ${payers.length}` : `Pagó ${ctx.nameOf(payers[0]?.participant_id ?? '')}`}
                         {e.category ? ` · ${CATEGORY_LABEL[e.category]?.split(' ')[1] ?? ''}` : ''}
                       </span>
+                      {e.installments && e.first_installment_on && (
+                        <span className="mt-0.5 inline-block rounded-full bg-marca-claro/30 px-2 py-0.5 text-xs font-medium text-marca-oscuro">
+                          {installmentTag({ count: e.installments, firstDueOn: e.first_installment_on }, today)}
+                        </span>
+                      )}
                     </span>
                     <span className="font-semibold tabular-nums">{formatMoney(e.amount_cents, e.currency)}</span>
                   </button>
