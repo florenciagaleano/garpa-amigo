@@ -1,78 +1,82 @@
-# Garpa Amigo
+<p align="center">
+  <img src="docs/portada.png" alt="Garpa Amigo" width="720">
+</p>
 
-App para el celular que divide los gastos de un viaje, una salida, un asado o una casa compartida, y te dice quién le paga a quién. Sin registrarse, con pesos y dólares por separado.
+<h1 align="center">Garpa Amigo</h1>
 
-Autora: **Flor**. Todos los derechos reservados (ver `LICENSE`).
+<p align="center">Dividí los gastos sin pelearte.</p>
 
-## Tecnología
+<p align="center">
+  <a href="https://github.com/florenciagaleano/garpa-amigo/actions/workflows/ci.yml"><img src="https://github.com/florenciagaleano/garpa-amigo/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs" alt="Next.js 16">
+  <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5">
+  <img src="https://img.shields.io/badge/Supabase-Postgres-3FCF8E?logo=supabase&logoColor=white" alt="Supabase">
+</p>
 
-Next.js + TypeScript + Tailwind · Supabase (Postgres, Auth, reglas RLS) · Netlify · PostHog.
+<p align="center">
+  <a href="https://garpa-amigo.netlify.app"><b>🌐 Probar Garpa Amigo</b></a><br>
+  <sub>Se instala desde el navegador · Próximamente en Google Play</sub>
+</p>
+
+> **In English:** an expense-splitting web app for trips, nights out and shared homes. No sign-up, works offline, and keeps pesos and dollars separate. Built with Next.js, TypeScript and Supabase, with row-level security tested against the real migrations.
+
+## Capturas
+
+| Inicio | Quién le paga a quién | Qué tiene |
+|:---:|:---:|:---:|
+| <img src="docs/capturas/1-inicio.png" alt="Portada de Garpa Amigo" width="250"> | <img src="docs/capturas/2-ejemplo.png" alt="Viaje de ejemplo con gastos en pesos y dólares y las transferencias para saldarlo" width="250"> | <img src="docs/capturas/3-funciones.png" alt="Lista de funciones de la app" width="250"> |
+
+## Qué hace
+
+- **Quién le paga a quién**, con la menor cantidad de transferencias.
+- **Pesos y dólares por separado**, sin conversiones inventadas.
+- **Divisiones** en partes iguales, por montos, por porcentaje o por partes.
+- **Un link para el grupo:** cada uno carga gastos o solo mira, sin crear una cuenta.
+- **Funciona sin señal:** los gastos quedan pendientes y se suben cuando vuelve internet.
+- **Cambios en tiempo real**, avisos opcionales y resumen final en PDF y Excel.
+
+## Cómo está hecha
+
+- **Mínimo de transferencias.** [`settle.ts`](src/lib/calc/settle.ts) busca la solución exacta con programación dinámica para hasta 15 personas con saldo. Con más, usa un método aproximado para que siga siendo rápido.
+- **La plata, en centavos enteros.** Nunca se usan decimales, así los saldos siempre cierran en cero.
+- **Permisos en la base de datos.** Cada tabla tiene reglas de Postgres (RLS) que definen quién ve y edita. Los [tests](supabase/tests/rls.test.ts) las prueban con las migraciones reales en un Postgres embebido, sin Docker.
+- **Sin conexión.** Un service worker abre la app sin señal, y los gastos pendientes se suben después sin duplicarse.
+- **Seguridad y privacidad.** Links con tokens aleatorios que se pueden regenerar, headers de seguridad y analítica sin cookies, datos personales ni montos.
+- **Cada cambio pasa por CI:** tipos, tests, auditoría de dependencias y build.
+
+**Stack:** Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth, Realtime) · Netlify · PostHog · Vitest
 
 ## Correr en local
 
-Requisitos: Node.js 20 o más nuevo.
+Necesitás Node.js 22, la misma versión que usa el CI, y un proyecto de Supabase.
 
 ```bash
-npm install
+git clone https://github.com/florenciagaleano/garpa-amigo.git
+cd garpa-amigo
+npm ci
 cp .env.example .env.local   # y completá los valores
 npm run dev                  # http://localhost:3000
-npm test                     # tests de cálculo y de seguridad de la base
-npm run typecheck
 ```
 
-Los tests de seguridad (`supabase/tests`) corren las migraciones reales en un Postgres embebido (PGlite): no hace falta Docker.
+| Comando | Qué hace |
+|---|---|
+| `npm test` | Corre los tests de cálculo y de seguridad de la base |
+| `npm run typecheck` | Revisa los tipos |
+| `npm run build` | Compila la app |
 
-## Variables de entorno
-
-| Variable | Dónde se usa | De dónde sale |
-|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | navegador y servidor | Supabase → Project Settings → API |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | navegador y servidor | Supabase → Project Settings → API Keys (publishable) |
-| `SUPABASE_SERVICE_ROLE_KEY` | **solo servidor** | Supabase → Project Settings → API Keys (secret). Nunca con `NEXT_PUBLIC_` |
-| `NEXT_PUBLIC_POSTHOG_KEY` | navegador (opcional) | PostHog → Project settings |
-| `NEXT_PUBLIC_POSTHOG_HOST` | navegador (opcional) | `https://us.i.posthog.com` |
-
-## Configurar Supabase (una sola vez)
-
-1. Crear un proyecto en [supabase.com](https://supabase.com) (región São Paulo, la más cercana).
-2. **SQL Editor** → pegar y ejecutar cada archivo de `supabase/migrations/` en orden.
-3. **Authentication → Sign In / Providers**: activar **"Allow anonymous sign-ins"** y **Email** (link mágico).
-4. **Authentication → Rate Limits**: dejar los límites por defecto (protegen el login y las cuentas anónimas).
-5. **Authentication → URL Configuration**: Site URL = la dirección de Netlify.
-6. Para entrar al panel `/admin` (etapa 7): en SQL Editor, `update profiles set is_superadmin = true where id = '<tu id>';`
-
-### Datos de ejemplo (solo para probar)
-
-`supabase/seed.sql` crea dos grupos de demo: **Bariloche 2027** (5 personas, gastos en pesos y en dólares, un pago ya hecho)
-y **Birras del viernes** (3 personas, una división por porcentajes). Con la CLI de Supabase en local se cargan solos con
-`supabase db reset`. **No lo corras en el proyecto real**: crea un usuario de demo. Los tests (`npm test`) verifican que
-estos datos den los saldos esperados.
-
-## Deploy en Netlify
-
-1. Subir el repositorio a GitHub.
-2. Netlify → **Add new site → Import from Git** → elegir el repositorio. Netlify lee `netlify.toml` (build).
-3. **Site configuration → Environment variables**: cargar las variables de la tabla de arriba.
-4. Cada push a `main` publica la app; cada pull request genera un *deploy preview*.
-
-## PostHog (analítica, opcional)
-
-- Se usa sin cookies (memoria), sin grabación de sesiones y sin datos personales ni montos: solo ids internos.
-- En PostHog → Project settings, activar **"Discard client IP data"**.
-
-## Versionado
-
-- SemVer, empezando en 0.1.0. La versión sale de `package.json` y se ve en el pie ("Hecho por Flor · vX.Y.Z").
-- `CHANGELOG.md` con formato Keep a Changelog; commits con Conventional Commits; un tag `vX.Y.Z` por versión.
-
-## Seguridad
-
-- RLS activado en todas las tablas, con tests en `supabase/tests/rls.test.ts`.
-- Links compartidos con tokens aleatorios de 64 caracteres; se pueden regenerar para revocar el acceso.
-- Headers de seguridad (CSP, HSTS, X-Frame-Options, Referrer-Policy) en `next.config.ts` (en Netlify, los de `netlify.toml` no llegan a las páginas).
-- Dependabot activado (`.github/dependabot.yml`) y `npm audit` en cada build de CI.
+Los tests no necesitan Supabase.
 
 ## Documentación
 
-- `docs/01-modelo-de-datos-y-pantallas.md`: modelo de datos, pantallas y decisiones.
-- `CHANGELOG.md`: qué cambió en cada versión.
+- [Configuración y deploy](docs/configuracion.md): variables de entorno, Supabase, Netlify y PostHog.
+- [Modelo de datos y pantallas](docs/01-modelo-de-datos-y-pantallas.md).
+- [Cambios de cada versión](CHANGELOG.md).
+
+## Mis otras apps
+
+- [**Fulpago**](https://github.com/florenciagaleano/futbol5): armá los equipos para el partido y dividí la cancha.
+- [**Anotador**](https://github.com/florenciagaleano/anotador): los puntos del Truco y la Generala. [Probalo en la web](https://anotador-truco-generala.netlify.app).
+
+---
+
+Hecho por [Flor Galeano](https://github.com/florenciagaleano). Todos los derechos reservados (ver [LICENSE](LICENSE)).
