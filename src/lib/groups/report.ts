@@ -1,5 +1,6 @@
 import { summariesFromRows, type BalanceRow, type TotalRow } from '../calc/balances';
-import { formatDate } from '../calc/dates';
+import { dueByPerson, installmentsText } from './installments-view';
+import { formatDate, todayInBuenosAires } from '../calc/dates';
 import { formatMoney } from '../calc/money';
 import { minimizeTransfers } from '../calc/settle';
 import type { Currency } from '../calc/types';
@@ -26,6 +27,7 @@ export interface ReportExpense {
   spent_on: string; description: string; category: string | null; currency: Currency; amount_cents: number;
   payers: { participant_id: string; amount_cents: number }[];
   splits: { participant_id: string; owed_cents: number }[];
+  installments?: number | null; first_installment_on?: string | null;
 }
 export interface ReportTransfer { from: string; to: string; currency: Currency; amount_cents: number; status?: 'pendiente' | 'pagada' }
 
@@ -37,6 +39,8 @@ export interface ReportInput {
   totals: TotalRow[];
   /** Las del resumen final si el grupo está finalizado; si no, se calculan. */
   finalTransfers?: ReportTransfer[];
+  /** Para "falta vencer" de las cuotas (AAAA-MM-DD). Por defecto, hoy en Buenos Aires. */
+  today?: string;
 }
 
 export interface Report {
@@ -44,11 +48,13 @@ export interface Report {
   dates: string | null;
   status: 'activo' | 'finalizado';
   people: ReportPerson[];
-  expenses: (ReportExpense & { payerText: string })[];
+  expenses: (ReportExpense & { payerText: string; installmentsText: string })[];
   currencies: {
     currency: Currency;
     totalCents: number;
-    people: { id: string; name: string; paid: number; owed: number; balance: number }[];
+    /** later: lo que falta vencer de cuotas (mismo signo que el saldo; 0 si no hay). */
+    people: { id: string; name: string; paid: number; owed: number; balance: number; later: number }[];
+    hasLater: boolean;
     categories: { name: string; cents: number }[];
     transfers: (ReportTransfer & { fromName: string; toName: string; toAlias: string | null })[];
   }[];
@@ -63,6 +69,16 @@ export function buildReport(input: ReportInput): Report {
   const { start_date: s, end_date: e } = input.group;
   const dates = s && e ? `${formatDate(s)} al ${formatDate(e)}` : s ? `Desde el ${formatDate(s)}` : e ? `Hasta el ${formatDate(e)}` : null;
 
+  // Cuotas por vencer (solo con el grupo abierto: al cerrar, cada uno paga su parte completa).
+  const due = input.group.status === 'finalizado' ? new Map() : dueByPerson(
+    summaries,
+    input.expenses.flatMap((x, i) => (x.installments && x.first_installment_on
+      ? [{ id: String(i), currency: x.currency, amount_cents: x.amount_cents, installments: x.installments,
+          first_installment_on: x.first_installment_on, payers: x.payers, splits: x.splits }]
+      : [])),
+    input.today ?? todayInBuenosAires(),
+  );
+
   const currencies = summaries
     .filter((c) => c.totalSpentCents > 0 || c.people.some((p) => p.balanceCents !== 0))
     .map((c) => {
@@ -74,7 +90,9 @@ export function buildReport(input: ReportInput): Report {
         totalCents: c.totalSpentCents,
         people: c.people
           .filter((p) => p.paidCents || p.owedCents || p.sentCents || p.receivedCents)
-          .map((p) => ({ id: p.participantId, name: nameOf(p.participantId), paid: p.paidCents, owed: p.owedCents, balance: p.balanceCents })),
+          .map((p) => ({ id: p.participantId, name: nameOf(p.participantId), paid: p.paidCents, owed: p.owedCents, balance: p.balanceCents,
+            later: due.get(c.currency)?.get(p.participantId)?.laterCents ?? 0 })),
+        hasLater: due.has(c.currency),
         categories: Object.entries(c.byCategory)
           .map(([k, v]) => ({ name: CATEGORY_NAME[k] ?? k, cents: v ?? 0 }))
           .filter((x) => x.cents > 0)
@@ -96,6 +114,7 @@ export function buildReport(input: ReportInput): Report {
         payerText: x.payers.length === 1
           ? nameOf(x.payers[0]!.participant_id)
           : x.payers.map((p) => `${nameOf(p.participant_id)} ${formatMoney(p.amount_cents, x.currency)}`).join(', '),
+        installmentsText: x.installments && x.first_installment_on ? installmentsText(x.installments, x.first_installment_on) : '',
       })),
     currencies,
     paidCount: all.filter((t) => t.status === 'pagada').length,
@@ -135,11 +154,13 @@ export function buildCsv(r: Report): string {
   rows.push([]);
 
   rows.push(['Gastos']);
-  rows.push(['Fecha', 'Descripción', 'Categoría', 'Moneda', 'Monto', 'Pagó', ...people.map((p) => csvText(`Le toca a ${p.name}`))]);
+  const anyInstallments = r.expenses.some((x) => x.installmentsText);
+  rows.push(['Fecha', 'Descripción', 'Categoría', 'Moneda', 'Monto', ...(anyInstallments ? ['Cuotas'] : []), 'Pagó',
+    ...people.map((p) => csvText(`Le toca a ${p.name}`))]);
   for (const x of r.expenses) {
     rows.push([
       formatDate(x.spent_on), csvText(x.description), CATEGORY_NAME[x.category ?? 'sin_categoria'] ?? '', x.currency,
-      excelNumber(x.amount_cents), csvText(x.payerText),
+      excelNumber(x.amount_cents), ...(anyInstallments ? [x.installmentsText] : []), csvText(x.payerText),
       ...people.map((p) => {
         const s = x.splits.find((sp) => sp.participant_id === p.id);
         return s ? excelNumber(s.owed_cents) : '';
@@ -150,8 +171,11 @@ export function buildCsv(r: Report): string {
   for (const c of r.currencies) {
     rows.push([]);
     rows.push([`Saldos en ${c.currency === 'ARS' ? 'pesos' : 'dólares'}`]);
-    rows.push(['Persona', 'Puso', 'Le tocaba', 'Saldo (positivo = le deben)']);
-    for (const p of c.people) rows.push([csvText(p.name), excelNumber(p.paid), excelNumber(p.owed), excelNumber(p.balance)]);
+    rows.push(['Persona', 'Puso', 'Le tocaba', 'Saldo (positivo = le deben)', ...(c.hasLater ? ['Hoy', 'Falta vencer'] : [])]);
+    for (const p of c.people) {
+      rows.push([csvText(p.name), excelNumber(p.paid), excelNumber(p.owed), excelNumber(p.balance),
+        ...(c.hasLater ? [excelNumber(p.balance - p.later), excelNumber(p.later)] : [])]);
+    }
     rows.push([]);
     rows.push([`Quién le paga a quién (${c.currency === 'ARS' ? 'pesos' : 'dólares'})`]);
     rows.push(['Paga', 'Cobra', 'Monto', 'Alias o CBU', 'Estado']);

@@ -179,7 +179,7 @@ export async function loadExpensesForExport(groupId: string) {
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabaseBrowser()
       .from('expenses')
-      .select('spent_on, description, category, currency, amount_cents, payers:expense_payers(participant_id, amount_cents), splits:expense_splits(participant_id, owed_cents)')
+      .select('spent_on, description, category, currency, amount_cents, installments, first_installment_on, payers:expense_payers(participant_id, amount_cents), splits:expense_splits(participant_id, owed_cents)')
       .eq('group_id', groupId)
       .is('deleted_at', null)
       .order('spent_on').order('created_at')

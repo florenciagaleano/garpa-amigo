@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { installmentTag, installmentsText } from '@/lib/groups/installments-view';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { Button, CATEGORY_LABEL, ErrorBox, Sheet } from '@/components/ui';
-import { TIME_ZONE, formatDate } from '@/lib/calc/dates';
+import { TIME_ZONE, formatDate, todayInBuenosAires } from '@/lib/calc/dates';
 import { formatMoney } from '@/lib/calc/money';
 import type { Currency } from '@/lib/calc/types';
 import { loadExpenseDetail, setExpenseDeleted, type HistoryRow } from '@/lib/groups/api';
@@ -26,6 +27,9 @@ export function describeChanges(h: HistoryRow): string[] {
     out.push(`monto: ${formatMoney(Number(b.amount_cents), b.currency as Currency)} → ${formatMoney(Number(a.amount_cents), a.currency as Currency)}`);
   }
   if (b.spent_on !== a.spent_on) out.push(`fecha: ${formatDate(String(b.spent_on))} → ${formatDate(String(a.spent_on))}`);
+  // Cuotas (en el historial viejo la clave no existe: cuenta como "sin cuotas").
+  const cuotas = (x: Record<string, unknown>) => (x.installments ? `${x.installments} cuotas desde ${formatDate(String(x.first_installment_on))}` : 'sin cuotas');
+  if (cuotas(b) !== cuotas(a)) out.push(`cuotas: ${cuotas(b)} → ${cuotas(a)}`);
   if (payersSignature(b.payers) !== payersSignature(a.payers)) out.push('quién pagó');
   if (splitsSignature(b.splits, b.split_type) !== splitsSignature(a.splits, a.split_type)) out.push('cómo se divide');
   return out;
@@ -63,6 +67,11 @@ export function ExpenseDetailSheet({ ctx, expenseId, onClose, onEdit }: {
             <p className="text-sm text-stone-500">
               {formatDate(e.spent_on)}{e.category ? ` · ${CATEGORY_LABEL[e.category]}` : ''}{e.deleted_at ? ' · BORRADO' : ''}
             </p>
+            {e.installments && e.first_installment_on && (
+              <p className="mt-1 text-sm text-stone-700">
+                {installmentsText(e.installments, e.first_installment_on)} · {installmentTag({ count: e.installments, firstDueOn: e.first_installment_on }, todayInBuenosAires())}
+              </p>
+            )}
           </div>
 
           <section>

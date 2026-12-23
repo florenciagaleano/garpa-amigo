@@ -93,3 +93,38 @@ describe('CSV para Excel', () => {
     expect(fileSlug('🍻')).toBe('garpa-amigo-grupo');
   });
 });
+
+describe('informe con cuotas', () => {
+  // La nafta (Juan puso $6.000, Flor debe $3.000) pasa a ser en 3 cuotas desde el 10/01.
+  const conCuotas: ReportInput = {
+    ...input,
+    expenses: input.expenses.map((x, i) => (i === 0 ? { ...x, installments: 3, first_installment_on: '2027-01-10' } : x)),
+  };
+
+  it('texto de cuotas por gasto y "falta vencer" por persona (signo del saldo)', () => {
+    const r = buildReport({ ...conCuotas, today: '2027-01-15' });
+    expect(r.expenses.find((e) => e.description === 'Nafta')!.installmentsText).toBe('3 cuotas desde 10/01/2027');
+    const ars = r.currencies.find((c) => c.currency === 'ARS')!;
+    expect(ars.hasLater).toBe(true);
+    expect(ars.people.find((p) => p.id === 'f')!.later).toBe(-200_000);
+    expect(ars.people.find((p) => p.id === 'j')!.later).toBe(200_000);
+    expect(r.currencies.find((c) => c.currency === 'USD')!.hasLater).toBe(false);
+  });
+
+  it('Excel: columna Cuotas y "Hoy" + "Falta vencer" que suman el saldo', () => {
+    const csv = buildCsv(buildReport({ ...conCuotas, today: '2027-01-15' }));
+    expect(csv).toContain('Fecha;Descripción;Categoría;Moneda;Monto;Cuotas;Pagó');
+    expect(csv).toContain(';6000,00;3 cuotas desde 10/01/2027;Juan;');
+    expect(csv).toContain('Persona;Puso;Le tocaba;Saldo (positivo = le deben);Hoy;Falta vencer');
+    expect(csv).toContain('Flor;0,00;3000,00;-3000,00;-1000,00;-2000,00');
+  });
+
+  it('con el grupo cerrado no hay "falta vencer" (cada uno paga su parte completa)', () => {
+    const r = buildReport({ ...conCuotas, group: { ...conCuotas.group, status: 'finalizado' }, finalTransfers: [], today: '2027-01-15' });
+    expect(r.currencies.every((c) => !c.hasLater)).toBe(true);
+  });
+
+  it('sin cuotas, el Excel queda exactamente igual que antes', () => {
+    expect(buildCsv(buildReport({ ...input, today: '2027-01-15' }))).not.toContain('Cuotas');
+  });
+});

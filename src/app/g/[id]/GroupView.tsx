@@ -17,8 +17,8 @@ import {
 import {
   QUEUE_EVENT, discardQueued, isOfflineError, loadSnapshot, pendingFor, saveSnapshot, type QueuedExpense,
 } from '@/lib/offline/store';
-import { formatDateTime } from '@/lib/calc/dates';
-import type { InstallmentExpenseRow } from '@/lib/groups/installments-view';
+import { formatDateTime, todayInBuenosAires } from '@/lib/calc/dates';
+import { lastPendingDueOn, type InstallmentExpenseRow } from '@/lib/groups/installments-view';
 import { BalancesTab } from './BalancesTab';
 import { ExpenseDetailSheet } from './ExpenseDetailSheet';
 import { ExpenseFormSheet } from './ExpenseFormSheet';
@@ -328,7 +328,8 @@ export function GroupView({ groupId }: { groupId: string }) {
           onEdit={() => setSheet({ kind: 'edit', id: sheet.id })} />
       )}
       {sheet?.kind === 'avisos' && <NotificationsSheet onClose={() => setSheet(null)} />}
-      {sheet?.kind === 'finalizar' && <FinalizeSheet ctx={ctx} summaries={summaries} onClose={() => setSheet(null)} />}
+      {sheet?.kind === 'finalizar' && <FinalizeSheet ctx={ctx} summaries={summaries}
+        installmentsUntil={lastPendingDueOn(installmentExpenses, todayInBuenosAires())} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'ajustes' && <GroupSettingsSheet ctx={ctx} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'pago' && <SettlementSheet ctx={ctx} draft={sheet.draft} onClose={() => setSheet(null)} />}
     </div>

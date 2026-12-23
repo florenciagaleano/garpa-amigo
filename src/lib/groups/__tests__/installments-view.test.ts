@@ -40,3 +40,14 @@ describe('etiqueta de la lista', () => {
     expect(monthLabel('2027-12-01')).toBe('dic. 2027');
   });
 });
+
+describe('cierre y textos', () => {
+  it('última cuota pendiente entre todos los gastos', async () => {
+    const { lastPendingDueOn, installmentsText } = await import('../installments-view');
+    const otro = { ...row, id: 'e2', installments: 12, first_installment_on: '2027-01-31' };
+    expect(lastPendingDueOn([row, otro], '2027-01-15')).toBe('2027-12-31');
+    expect(lastPendingDueOn([row], '2027-03-10')).toBeNull();
+    expect(lastPendingDueOn([], '2027-01-15')).toBeNull();
+    expect(installmentsText(3, '2027-01-10')).toBe('3 cuotas desde 10/01/2027');
+  });
+});
