@@ -229,7 +229,7 @@ export function ExpenseFormSheet({ ctx, expenseId, onClose }: { ctx: GroupCtx; e
                   <p>
                     <strong>{cuotas.count} cuotas de {cuotas.even ? '' : 'hasta '}{formatMoney(cuotas.installmentCents, form.currency)}</strong>
                     {cuotas.samePerPerson !== null && cuotas.perPerson.length > 1 &&
-                      ` · a cada uno le tocan ${formatMoney(cuotas.samePerPerson, form.currency)} por mes`}
+                      ` · a cada uno le tocan ${cuotas.perPersonEven ? '' : 'hasta '}${formatMoney(cuotas.samePerPerson, form.currency)} por mes`}
                   </p>
                   {cuotas.samePerPerson === null && cuotas.perPerson.length > 1 && (
                     <details className="mt-1">

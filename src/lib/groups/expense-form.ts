@@ -1,5 +1,5 @@
 import { computeShares } from '../calc/split';
-import { installmentPreview, validateInstallmentPlan } from '../calc/installments';
+import { installmentPreview, splitIntoInstallments, validateInstallmentPlan } from '../calc/installments';
 import { parseMoney } from '../calc/money';
 import { CalcError, type Category, type Currency, type SplitType } from '../calc/types';
 
@@ -219,6 +219,8 @@ export function formFromExpense(
  */
 export function installmentsSummary(payload: ExpensePayload): {
   count: number; installmentCents: number; even: boolean; samePerPerson: number | null;
+  /** Si a cada persona le toca lo mismo todos los meses (sin centavos de diferencia). */
+  perPersonEven: boolean;
   perPerson: { participant_id: string; cents: number }[];
 } | null {
   if (!payload.installments) return null;
@@ -229,6 +231,10 @@ export function installmentsSummary(payload: ExpensePayload): {
     installmentCents: p.installmentCents,
     even: p.even,
     samePerPerson: p.samePerPerson,
+    perPersonEven: [...shares.values()].every((c) => {
+      const parts = splitIntoInstallments(c, payload.installments!);
+      return parts.every((x) => x === parts[0]);
+    }),
     perPerson: [...p.perPerson].map(([participant_id, cents]) => ({ participant_id, cents })),
   };
 }

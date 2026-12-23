@@ -166,7 +166,10 @@ describe('cuotas en el formulario', () => {
 
   it('vista previa: "3 cuotas de $3.000 · a cada uno le tocan $1.000 por mes"', () => {
     const r = buildExpensePayload(base({ installmentsOn: true }), ids);
-    expect(r.ok && installmentsSummary(r.payload)).toMatchObject({ count: 3, installmentCents: 300_000, even: true, samePerPerson: 100_000 });
+    expect(r.ok && installmentsSummary(r.payload)).toMatchObject({ count: 3, installmentCents: 300_000, even: true, samePerPerson: 100_000, perPersonEven: true });
+    // $10.000 entre 3 en 3 cuotas: la parte de cada uno ($3.333,33) no se divide justo → "hasta".
+    const odd = buildExpensePayload(base({ installmentsOn: true, amountText: '10.000' }), ids);
+    expect(odd.ok && installmentsSummary(odd.payload)?.perPersonEven).toBe(false);
   });
 
   it('vista previa con partes distintas: monto por persona', () => {
