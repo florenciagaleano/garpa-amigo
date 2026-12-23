@@ -13,7 +13,7 @@ export type AnalyticsEvent =
   | { name: 'participante_sumado' }
   | { name: 'link_compartido'; props: { metodo: 'compartir' | 'copiar' | 'qr'; permiso: 'editor' | 'viewer' | 'resumen' } }
   | { name: 'entrada_por_link'; props: { permiso: 'editor' | 'viewer' } }
-  | { name: 'gasto_cargado'; props: { division: string; moneda: string; varios_pagaron: boolean } }
+  | { name: 'gasto_cargado'; props: { division: string; moneda: string; varios_pagaron: boolean; cuotas?: number } }
   | { name: 'grupo_finalizado' }
   | { name: 'pdf_descargado' }
   | { name: 'premium_clic'; props: { donde: string } }

@@ -26,6 +26,7 @@ export interface ExpenseRow {
 export interface ExpenseDetail extends ExpenseRow {
   expense_splits: { participant_id: string; input_value: number; owed_cents: number }[];
   created_by_participant: string | null; version: number;
+  installments: number | null; first_installment_on: string | null;
 }
 export interface SettlementRow { id: string; from_participant: string; to_participant: string; currency: Currency; amount_cents: number; paid_on: string; note: string | null }
 export interface HistoryRow { id: number; action: string; actor_participant: string | null; created_at: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null }
@@ -204,7 +205,7 @@ export async function loadExpenseDetail(expenseId: string) {
   const sb = supabaseBrowser();
   const [e, h] = await Promise.all([
     sb.from('expenses')
-      .select('id, description, category, spent_on, currency, amount_cents, split_type, created_at, version, created_by_participant, deleted_at, expense_payers(participant_id, amount_cents), expense_splits(participant_id, input_value, owed_cents)')
+      .select('id, description, category, spent_on, currency, amount_cents, split_type, created_at, version, created_by_participant, deleted_at, installments, first_installment_on, expense_payers(participant_id, amount_cents), expense_splits(participant_id, input_value, owed_cents)')
       .eq('id', expenseId).maybeSingle(),
     sb.from('audit_log').select('id, action, actor_participant, created_at, before, after')
       .eq('entity_id', expenseId).order('created_at', { ascending: false }).limit(50),
