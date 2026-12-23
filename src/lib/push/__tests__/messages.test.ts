@@ -8,6 +8,8 @@ describe('texto de los avisos', () => {
     const m = buildMessage({ ...g, kind: 'gasto_nuevo', actor_name: 'Ana', description: 'Cena', amount_cents: 4500000, currency: 'ARS' });
     expect(m.title).toBe('🏔️ Bariloche');
     expect(m.body).toBe('Ana cargó "Cena": $ 45.000');
+    const c = buildMessage({ ...g, kind: 'gasto_nuevo', actor_name: 'Ana', description: 'Pasajes', amount_cents: 12000000, currency: 'ARS', installments: 6 });
+    expect(c.body).toBe('Ana cargó "Pasajes": $ 120.000 en 6 cuotas');
     expect(m.url).toBe('/g/g1');
   });
 

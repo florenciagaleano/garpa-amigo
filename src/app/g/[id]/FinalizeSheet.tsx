@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { monthLabel } from '@/lib/groups/installments-view';
 import { Button, ErrorBox, Sheet } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import type { CurrencySummary } from '@/lib/calc/balances';
@@ -11,7 +12,9 @@ import { notifyServer } from '@/lib/push/client';
 import type { GroupCtx } from './types';
 
 /** Confirmar el cierre del grupo, mostrando antes cómo queda el resumen final. */
-export function FinalizeSheet({ ctx, summaries, onClose }: { ctx: GroupCtx; summaries: CurrencySummary[]; onClose: () => void }) {
+export function FinalizeSheet({ ctx, summaries, installmentsUntil, onClose }: {
+  ctx: GroupCtx; summaries: CurrencySummary[]; installmentsUntil: string | null; onClose: () => void;
+}) {
   const transfers = settleAll(summaries);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -45,6 +48,11 @@ export function FinalizeSheet({ ctx, summaries, onClose }: { ctx: GroupCtx; summ
             ))}
           </ul>
         </div>
+        {installmentsUntil && (
+          <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+            Hay cuotas que vencen hasta {monthLabel(installmentsUntil)}. Si cierran ahora, cada uno paga su parte completa.
+          </p>
+        )}
         <ul className="space-y-1.5 text-sm text-stone-600">
           <li>· Ya no se van a poder cargar ni editar gastos.</li>
           <li>· Cada uno marca su transferencia como pagada hasta que el grupo quede saldado.</li>

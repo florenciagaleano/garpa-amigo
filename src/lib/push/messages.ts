@@ -4,7 +4,7 @@ import type { Currency } from '../calc/types';
 /** Lo que devuelve la base para cada aviso (ver claim_notifications). */
 export type PushPayload =
   | { kind: 'gasto_nuevo'; group_id: string; group_name: string; emoji: string; actor_name: string;
-      description: string; amount_cents: number; currency: Currency }
+      description: string; amount_cents: number; currency: Currency; installments?: number | null }
   | { kind: 'grupo_finalizado'; group_id: string; group_name: string; emoji: string;
       pays: Debt[]; gets: Debt[] }
   | { kind: 'recordatorio_deuda'; group_id: string; group_name: string; emoji: string;
@@ -27,7 +27,7 @@ export function buildMessage(p: PushPayload): PushMessage {
   const tag = `grupo-${p.group_id}`;
   switch (p.kind) {
     case 'gasto_nuevo':
-      return { title, url, tag, body: `${p.actor_name} cargó "${p.description}": ${money(p)}` };
+      return { title, url, tag, body: `${p.actor_name} cargó "${p.description}": ${money(p)}${p.installments ? ` en ${p.installments} cuotas` : ''}` };
     case 'grupo_finalizado': {
       let body: string;
       if (p.pays.length > 0) body = `Se finalizó el grupo: tenés que pagarle ${list(p.pays.map((d) => `${money(d)} a ${d.name}`))}.`;

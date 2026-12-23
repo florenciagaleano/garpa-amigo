@@ -1,6 +1,6 @@
 import type { CurrencySummary } from '../calc/balances';
 import {
-  dueBreakdown, futureNetByCurrency, installmentLabel, installmentSchedule,
+  dueBreakdown, futureNetByCurrency, installmentDueDates, installmentLabel, installmentSchedule,
   type DueBreakdown, type ExpenseWithInstallments, type InstallmentPlan,
 } from '../calc/installments';
 import type { Currency, ParticipantId } from '../calc/types';
@@ -69,6 +69,23 @@ export function dueByPerson(
     if (byPerson.size) result.set(s.currency, byPerson);
   }
   return result;
+}
+
+/** Última fecha de cuota que todavía no venció, entre todos los gastos (para avisar al cerrar). */
+export function lastPendingDueOn(rows: InstallmentExpenseRow[], today: string): string | null {
+  let last: string | null = null;
+  for (const r of rows) {
+    const dates = installmentDueDates({ count: r.installments, firstDueOn: r.first_installment_on });
+    const d = dates[dates.length - 1]!;
+    if (d > today && (last === null || d > last)) last = d;
+  }
+  return last;
+}
+
+/** "3 cuotas desde 10/01/2027" para el PDF y el Excel. */
+export function installmentsText(count: number, firstDueOn: string): string {
+  const [y, m, d] = firstDueOn.split('-');
+  return `${count} cuotas desde ${d}/${m}/${y}`;
 }
 
 const MONTHS = ['ene.', 'feb.', 'mar.', 'abr.', 'may.', 'jun.', 'jul.', 'ago.', 'sep.', 'oct.', 'nov.', 'dic.'];
