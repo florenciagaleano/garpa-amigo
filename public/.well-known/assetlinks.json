@@ -3,6 +3,11 @@
       "target": {
         "namespace": "android_app",
         "package_name": "com.garpaamigo.app",
-        "sha256_cert_fingerprints": ["2A:12:67:D5:C0:1C:40:12:44:69:CC:5C:0B:6A:13:BE:D7:20:39:64:64:8F:79:2E:B7:28:C6:87:8E:99:CF:40"]
+        "sha256_cert_fingerprints": [
+          "F9:13:3D:BD:DD:26:DA:A1:91:2D:66:54:34:E9:5E:49:89:FD:BA:AF:29:90:5F:17:38:F4:32:74:36:CA:25:DE",
+          "BA:C7:CA:83:70:06:6D:E2:33:3D:F9:BC:83:F6:DC:7A:D5:FA:5F:DC:99:C9:AB:8C:41:21:40:AE:A1:4A:9C:CD",
+          "5E:2A:88:EB:6C:4A:93:2E:69:05:C3:14:34:BB:BF:17:A4:00:7F:47:50:36:F4:30:23:77:B1:54:C6:AD:A4:99",
+          "2A:12:67:D5:C0:1C:40:12:44:69:CC:5C:0B:6A:13:BE:D7:20:39:64:64:8F:79:2E:B7:28:C6:87:8E:99:CF:40"
+        ]
       }
     }]
