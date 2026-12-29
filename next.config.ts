@@ -51,6 +51,8 @@ const nextConfig: NextConfig = {
       { source: '/u/:path*', headers: [noReferrer, noIndex] },
       { source: '/r/:path*', headers: [noReferrer, noIndex] },
       { source: '/g/:path*', headers: [noIndex] },
+      { source: '/admin', headers: [noIndex] },
+      { source: '/ajustes', headers: [noIndex] },
       // El service worker se revisa siempre (si no, las actualizaciones tardan en llegar).
       {
         source: '/sw.js',

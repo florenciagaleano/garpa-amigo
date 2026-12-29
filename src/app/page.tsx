@@ -4,7 +4,10 @@ import { InstallApp } from '@/components/InstallApp';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { formatMoney } from '@/lib/calc';
 import { EXAMPLE_EXPENSES, EXAMPLE_PEOPLE, examplePerson, exampleTransfers } from '@/lib/landing/example';
+import { DESCRIPCION_INICIO, TITULO_INICIO, metadatos } from '@/lib/seo';
 import { HomeRedirect } from './HomeRedirect';
+
+export const metadata = metadatos({ titulo: TITULO_INICIO, descripcion: DESCRIPCION_INICIO, ruta: '/', completo: true });
 
 const STEPS = [
   { n: '1', title: 'Armá el grupo', text: 'Ponele nombre y sumá a la gente. No hace falta registrarse ni que nadie se baje nada.' },
@@ -40,7 +43,7 @@ export default function Home() {
       <section className="pt-6 text-center">
         <Image src="/brand/logo.png" alt="Garpa Amigo" width={170} height={170} priority className="mx-auto" />
         <h1 className="mt-4 text-3xl font-bold leading-tight text-marca-oscuro">
-          Dividí los gastos<br />sin pelearte
+          Dividí los gastos<br />entre amigos sin pelearte
         </h1>
         <p className="mt-3 text-lg text-stone-600">
           Viajes, salidas, la casa compartida. Cargan todos, la app hace las cuentas y te dice quién le garpa a quién.
@@ -149,6 +152,15 @@ export default function Home() {
             </details>
           ))}
         </div>
+      </section>
+
+      {/* Guías */}
+      <section className="mt-12" aria-labelledby="guias">
+        <h2 id="guias" className="text-2xl font-semibold text-marca-oscuro">Guías</h2>
+        <ul className="mt-4 space-y-2">
+          <li><Link href="/dividir-gastos-de-viaje" className="block rounded-2xl bg-white px-4 py-3 font-medium text-marca shadow-sm">Cómo dividir los gastos de un viaje →</Link></li>
+          <li><Link href="/dividir-la-cuenta" className="block rounded-2xl bg-white px-4 py-3 font-medium text-marca shadow-sm">Cómo dividir la cuenta entre amigos →</Link></li>
+        </ul>
       </section>
 
       {/* Cierre */}
