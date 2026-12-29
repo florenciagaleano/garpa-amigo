@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LegalPage, Contact } from '@/components/LegalPage';
 
-export const metadata: Metadata = { title: 'Privacidad' };
+export const metadata: Metadata = { title: 'Privacidad', alternates: { canonical: '/privacidad' } };
 
 export default function Privacidad() {
   return (
