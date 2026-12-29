@@ -6,6 +6,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 ## [Sin publicar]
 
 ### Agregado
+- **Pantalla de inicio** animada al abrir la app instalada (una vez por apertura; en el navegador no aparece). Para verla: `/?inicio&splash`.
 - Preparación para **Google Play**: `/.well-known/assetlinks.json` vincula el sitio con la app de Android `com.garpaamigo.app` (paquete TWA hecho con PWABuilder), así se abre sin barra del navegador.
 - `assetlinks.json` suma las huellas de firma de Google Play (la app instalada desde la tienda la firma Google), además de la clave de subida.
 - El manifest suma `id` fijo y categorías (finanzas, utilidades).

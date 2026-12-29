@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { AnalyticsProvider } from '@/components/AnalyticsProvider';
 import { Footer } from '@/components/Footer';
 import { OfflineSync } from '@/components/OfflineSync';
+import { Splash } from '@/components/Splash';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -30,8 +31,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es-AR">
+    // El script del splash marca <html> antes de que arranque React.
+    <html lang="es-AR" suppressHydrationWarning>
       <body className="min-h-dvh antialiased">
+        <Splash />
         <AnalyticsProvider />
         <OfflineSync />
         <div className="mx-auto flex min-h-dvh max-w-md flex-col px-4">
