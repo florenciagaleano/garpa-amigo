@@ -1,0 +1,82 @@
+/* Las dos imágenes son las partes de brand/simbolo.png y ocupan el mismo cuadro. */
+.splash {
+  display: none;
+}
+
+[data-splash] .splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-fondo);
+  animation: splash-irse 0.25s ease-in 1.45s forwards;
+}
+
+.splash-dibujo {
+  position: relative;
+  width: 9rem;
+  aspect-ratio: 1;
+}
+
+.splash-dibujo i {
+  position: absolute;
+  inset: 0;
+  background: center / 100% 100% no-repeat;
+}
+
+.splash-g {
+  background-image: url('/brand/splash-g.webp') !important;
+  transform-origin: 45% 57%;
+  animation: splash-g 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.splash-estrella {
+  background-image: url('/brand/splash-estrella.webp') !important;
+  transform-origin: 83% 22%;
+  animation: splash-estrella 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.6) 0.45s both;
+}
+
+.splash-nombre {
+  margin-top: 1rem;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--color-marca-oscuro);
+  animation: splash-subir 0.3s ease-out 0.55s both;
+}
+
+.splash-autor {
+  position: absolute;
+  bottom: max(2rem, calc(env(safe-area-inset-bottom) + 1.25rem));
+  font-size: 0.875rem;
+  color: #57534e;
+  animation: splash-aparecer 0.3s ease-out 0.7s both;
+}
+
+@keyframes splash-g {
+  from { opacity: 0; transform: rotate(-120deg) scale(0.4); }
+  40% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+@keyframes splash-estrella {
+  from { opacity: 0; transform: rotate(-180deg) scale(0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes splash-subir {
+  from { opacity: 0; transform: translateY(0.75rem); }
+}
+@keyframes splash-aparecer {
+  from { opacity: 0; }
+}
+@keyframes splash-irse {
+  to { opacity: 0; visibility: hidden; }
+}
+
+/* Sin movimiento: aparece quieto y se va antes. */
+@media (prefers-reduced-motion: reduce) {
+  [data-splash] .splash { animation-delay: 0.9s; }
+  .splash :is(i, p) { animation: none; }
+}
