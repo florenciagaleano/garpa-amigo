@@ -73,7 +73,7 @@ export function ExpenseDetailSheet({ ctx, expenseId, onClose, onEdit }: {
                 return (
                   <li key={p.participant_id} className="flex items-center gap-2">
                     {person && <PersonAvatar name={person.name} color={person.color} size={28} />}
-                    <span className="flex-1">{person?.name}</span>
+                    <span className="min-w-0 flex-1 break-words">{person?.name}</span>
                     <span className="tabular-nums">{formatMoney(p.amount_cents, e.currency)}</span>
                   </li>
                 );
@@ -89,7 +89,7 @@ export function ExpenseDetailSheet({ ctx, expenseId, onClose, onEdit }: {
                 return (
                   <li key={s.participant_id} className="flex items-center gap-2">
                     {person && <PersonAvatar name={person.name} color={person.color} size={28} />}
-                    <span className="flex-1">{person?.name}</span>
+                    <span className="min-w-0 flex-1 break-words">{person?.name}</span>
                     <span className="tabular-nums text-stone-600">{formatMoney(s.owed_cents, e.currency)}</span>
                   </li>
                 );

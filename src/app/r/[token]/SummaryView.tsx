@@ -45,7 +45,7 @@ export function SummaryView({ token }: { token: string }) {
     <div className="space-y-6 pb-10 pt-6">
       <header>
         <p className="text-4xl">{g.emoji}</p>
-        <h1 className="mt-1 text-2xl font-semibold text-marca-oscuro">{g.name}</h1>
+        <h1 className="mt-1 break-words text-2xl font-semibold text-marca-oscuro">{g.name}</h1>
         <p className="text-sm text-stone-500">
           {[report.dates, g.status === 'finalizado' && g.finalized_at ? `Finalizado el ${formatDate(g.finalized_at.slice(0, 10))}` : null]
             .filter(Boolean).join(' · ')}
@@ -76,13 +76,13 @@ export function SummaryView({ token }: { token: string }) {
                   <li key={i} className="rounded-xl border border-stone-100 p-3">
                     <div className="flex items-center gap-2">
                       {from && <PersonAvatar name={from.name} color={from.color} size={28} />}
-                      <span className="text-sm"><b>{t.fromName}</b> le paga a <b>{t.toName}</b></span>
+                      <span className="min-w-0 break-words text-sm"><b>{t.fromName}</b> le paga a <b>{t.toName}</b></span>
                     </div>
                     <div className="mt-2 flex items-center justify-between">
                       <span className={`text-xl font-semibold tabular-nums ${done ? 'text-stone-400 line-through' : ''}`}>{formatMoney(t.amount_cents, c.currency)}</span>
                       {t.status && <span className={`text-sm font-medium ${done ? 'text-a-favor' : 'text-stone-500'}`}>{done ? '✓ Pagada' : 'Pendiente'}</span>}
                     </div>
-                    {t.toAlias && !done && <p className="mt-2 rounded-lg bg-stone-100 px-3 py-2 text-sm">Alias/CBU de {t.toName}: <b>{t.toAlias}</b></p>}
+                    {t.toAlias && !done && <p className="mt-2 break-words rounded-lg bg-stone-100 px-3 py-2 text-sm">Alias/CBU de {t.toName}: <b>{t.toAlias}</b></p>}
                   </li>
                 );
               })}
@@ -101,7 +101,7 @@ export function SummaryView({ token }: { token: string }) {
                   <li key={p.id} className="flex items-center gap-3 py-2.5">
                     {who && <PersonAvatar name={who.name} color={who.color} size={32} />}
                     <span className="min-w-0 flex-1">
-                      <span className="block font-medium">{p.name}</span>
+                      <span className="block break-words font-medium">{p.name}</span>
                       <span className="block text-xs text-stone-500">Puso {formatMoney(p.paid, c.currency)} · Le tocaba {formatMoney(p.owed, c.currency)}</span>
                     </span>
                   </li>

@@ -178,7 +178,7 @@ export function GroupView({ groupId }: { groupId: string }) {
   const myPerson = ctx.personOf(me.participant_id ?? '');
 
   return (
-    <div className="pb-28">
+    <div className="pb-4">
       <header className="sticky top-0 z-10 -mx-4 bg-fondo/95 px-4 pb-2 pt-5 backdrop-blur">
         <div className="flex items-center gap-3">
           <Link href="/grupos" aria-label="Volver a mis grupos" className="text-2xl text-stone-400">‹</Link>
@@ -285,8 +285,8 @@ export function GroupView({ groupId }: { groupId: string }) {
       )}
 
       {canEdit && (
-        <button onClick={() => setSheet({ kind: 'new' })} aria-label="Cargar gasto"
-          className="fixed bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-marca px-6 py-4 text-lg font-semibold text-white shadow-lg active:scale-95">
+        <button onClick={() => setSheet({ kind: 'new' })} aria-label="Cargar gasto" data-boton-flotante
+          className="fixed bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-marca px-6 py-4 text-lg font-semibold text-white shadow-lg active:scale-95">
           <span className="text-2xl leading-none">+</span> Cargar gasto
         </button>
       )}
@@ -305,7 +305,7 @@ export function GroupView({ groupId }: { groupId: string }) {
               onClick={async () => { await claimParticipant(group.id, p.id); setSheet(null); await reload(); }}
               className={`flex items-center gap-2 rounded-xl border p-3 text-left active:scale-[0.98] ${p.id === me.participant_id ? 'border-marca bg-marca-claro/20' : 'border-stone-200 bg-white'}`}>
               <PersonAvatar name={p.name} color={p.color} size={32} />
-              <span className="font-medium">{p.name}</span>
+              <span className="min-w-0 break-words font-medium">{p.name}</span>
             </button>
           ))}
         </div>
