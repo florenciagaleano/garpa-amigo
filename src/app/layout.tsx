@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { AnalyticsProvider } from '@/components/AnalyticsProvider';
 import { Footer } from '@/components/Footer';
+import { Marco } from '@/components/Marco';
 import { OfflineSync } from '@/components/OfflineSync';
 import { Splash } from '@/components/Splash';
 import './globals.css';
@@ -37,10 +38,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Splash />
         <AnalyticsProvider />
         <OfflineSync />
-        <div className="mx-auto flex min-h-dvh max-w-md flex-col px-4">
+        <Marco>
           <main className="flex-1">{children}</main>
           <Footer />
-        </div>
+        </Marco>
       </body>
     </html>
   );

@@ -1,9 +1,10 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { InstallApp } from '@/components/InstallApp';
-import { PersonAvatar } from '@/components/PersonAvatar';
-import { formatMoney } from '@/lib/calc';
-import { EXAMPLE_EXPENSES, EXAMPLE_PEOPLE, examplePerson, exampleTransfers } from '@/lib/landing/example';
+import { Cinta } from '@/components/portada/Cinta';
+import { Ejemplo } from '@/components/portada/Ejemplo';
+import { Encabezado } from '@/components/portada/Encabezado';
+import { fuenteTitulos } from '@/components/portada/fuente';
+import { EJEMPLOS, vista } from '@/lib/landing/example';
 import { DESCRIPCION_INICIO, TITULO_INICIO, metadatos } from '@/lib/seo';
 import { HomeRedirect } from './HomeRedirect';
 
@@ -33,74 +34,34 @@ const FAQ = [
 ];
 
 export default function Home() {
-  const transfers = exampleTransfers();
-
   return (
-    <div className="pb-6">
+    <div className={fuenteTitulos.variable}>
       <HomeRedirect />
 
-      {/* Portada */}
-      <section className="pt-6 text-center">
-        <Image src="/brand/logo.png" alt="Garpa Amigo" width={170} height={170} priority className="mx-auto" />
-        <h1 className="mt-4 text-3xl font-bold leading-tight text-marca-oscuro">
-          Dividí los gastos<br />entre amigos sin pelearte
-        </h1>
-        <p className="mt-3 text-lg text-stone-600">
-          Viajes, salidas, la casa compartida. Cargan todos, la app hace las cuentas y te dice quién le garpa a quién.
-        </p>
-        <Link href="/grupos/nuevo" className="mt-8 block w-full rounded-xl bg-marca py-4 text-lg font-semibold text-white shadow-sm active:scale-[0.98]">
-          Crear grupo gratis
-        </Link>
-        <p className="mt-3 text-sm text-stone-500">Sin registrarte · En pesos y dólares · Anda sin señal</p>
-        <Link href="/grupos" className="mt-4 inline-block text-sm font-medium text-marca">Ya tengo grupos →</Link>
-      </section>
-
-      {/* Ejemplo */}
-      <section className="mt-12" aria-labelledby="ejemplo">
-        <h2 id="ejemplo" className="text-center text-sm font-semibold uppercase tracking-wide text-stone-500">Así queda</h2>
-        <div className="mt-3 overflow-hidden rounded-3xl bg-white shadow-sm">
-          <div className="flex items-center gap-3 border-b border-stone-100 px-4 py-3">
-            <span className="text-3xl">🏔️</span>
-            <div className="flex-1">
-              <p className="font-semibold">Bariloche con amigos</p>
-              <div className="mt-1 flex -space-x-1.5">
-                {EXAMPLE_PEOPLE.map((p) => (
-                  <span key={p.id} className="rounded-full ring-2 ring-white"><PersonAvatar name={p.name} color={p.color} size={24} /></span>
-                ))}
-              </div>
-            </div>
+      {/* Primera pantalla */}
+      <section className="relative overflow-x-clip">
+        <Encabezado />
+        <div className="mx-auto grid max-w-xl gap-10 px-4 pt-6 lg:max-w-[1200px] lg:grid-cols-[minmax(0,1fr)_minmax(0,540px)] lg:items-center lg:gap-14 lg:px-6 lg:pt-8">
+          <div>
+            <h1 className="text-balance font-titulo text-[2.125rem] font-bold leading-[1.08] tracking-tight text-marca-oscuro sm:text-5xl lg:text-[3.5rem] xl:text-[3.875rem]">
+              Dividí los gastos entre amigos sin pelearte
+            </h1>
+            <p className="mt-4 max-w-[30rem] text-lg leading-relaxed text-stone-700 lg:mt-6 lg:text-xl lg:leading-relaxed">
+              Viajes, salidas, la casa compartida. Cargan todos, la app hace las cuentas y te dice quién le garpa a quién.
+            </p>
+            <Link href="/grupos/nuevo" className="mt-6 flex min-h-14 w-full items-center justify-center rounded-xl bg-marca px-9 text-lg font-semibold text-white shadow-sm transition-colors hover:bg-marca-oscuro active:scale-[0.98] sm:inline-flex sm:w-auto lg:mt-8">
+              Crear grupo gratis
+            </Link>
+            <p className="mt-4 text-sm text-stone-600 lg:text-base">Sin registrarte · En pesos y dólares · Anda sin señal</p>
           </div>
-          <ul className="divide-y divide-stone-100 px-4">
-            {EXAMPLE_EXPENSES.map((e) => (
-              <li key={e.id} className="flex items-center gap-3 py-2.5">
-                <span className="text-xl">{e.emoji}</span>
-                <span className="flex-1">
-                  <span className="block text-sm font-medium">{e.description}</span>
-                  <span className="text-xs text-stone-500">Pagó {e.payerName} · entre todos</span>
-                </span>
-                <span className="text-sm font-semibold">{formatMoney(e.amountCents, e.currency)}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="bg-marca-claro/15 px-4 py-3">
-            <p className="text-sm font-semibold text-marca-oscuro">Quién le paga a quién</p>
-            <ul className="mt-2 space-y-1.5">
-              {transfers.map((t) => (
-                <li key={`${t.currency}-${t.fromId}-${t.toId}`} className="flex items-center gap-2 text-sm">
-                  <PersonAvatar name={examplePerson(t.fromId).name} color={examplePerson(t.fromId).color} size={22} />
-                  <span>{examplePerson(t.fromId).name}</span>
-                  <span className="text-stone-400">→</span>
-                  <PersonAvatar name={examplePerson(t.toId).name} color={examplePerson(t.toId).color} size={22} />
-                  <span className="flex-1">{examplePerson(t.toId).name}</span>
-                  <span className="font-semibold">{formatMoney(t.amountCents, t.currency)}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 text-xs text-stone-500">Pesos y dólares por separado, con la menor cantidad de transferencias.</p>
+          <div className="relative">
+            <Cinta className="pointer-events-none absolute left-1/2 top-1/2 h-[78%] w-[150%] max-w-none -translate-x-1/2 -translate-y-1/2 overflow-visible lg:left-[58%] lg:h-auto lg:w-[165%]" />
+            <Ejemplo ejemplos={EJEMPLOS.map(vista)} />
           </div>
         </div>
       </section>
 
+      <div className="relative mx-auto max-w-md px-4 pb-6">
       {/* Cómo funciona */}
       <section className="mt-12" aria-labelledby="como">
         <h2 id="como" className="text-2xl font-semibold text-marca-oscuro">Cómo funciona</h2>
@@ -170,6 +131,7 @@ export default function Home() {
           Crear grupo gratis
         </Link>
       </section>
+      </div>
     </div>
   );
 }
