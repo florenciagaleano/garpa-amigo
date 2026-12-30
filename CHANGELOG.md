@@ -6,6 +6,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 ## [Sin publicar]
 
 ### Agregado
+- **Excel con formato** (`.xlsx`): hoja de resumen y hoja de gastos con filtros, montos y fechas de verdad. El CSV sigue como opción.
+- Las hojas (nuevo gasto, pagos, ajustes) suben con animación y **se cierran arrastrándolas hacia abajo**.
 - **Google**: título y descripción con lo que busca la gente, mapa del sitio, `robots.txt` y dos guías (`/dividir-gastos-de-viaje` y `/dividir-la-cuenta`), con las cuentas hechas por el motor de la app. Los grupos siguen fuera de Google.
 - **Pantalla de inicio** animada al abrir la app instalada (una vez por apertura; en el navegador no aparece). Para verla: `/?inicio&splash`.
 - Preparación para **Google Play**: `/.well-known/assetlinks.json` vincula el sitio con la app de Android `com.garpaamigo.app` (paquete TWA hecho con PWABuilder), así se abre sin barra del navegador.

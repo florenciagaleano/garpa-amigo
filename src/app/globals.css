@@ -41,3 +41,23 @@ body {
 body:has([data-boton-flotante]) footer {
   padding-bottom: 7.5rem;
 }
+
+/* Las hojas suben al abrirse (y se bajan arrastrando, ver Sheet en components/ui.tsx). */
+@media (prefers-reduced-motion: no-preference) {
+  .hoja {
+    animation: hoja-sube 220ms ease-out;
+  }
+  .hoja-fondo {
+    animation: hoja-fondo 220ms ease-out;
+  }
+}
+@keyframes hoja-sube {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes hoja-fondo {
+  from {
+    background-color: transparent;
+  }
+}

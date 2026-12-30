@@ -6,7 +6,7 @@ import { Button, ErrorBox } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { formatMoney } from '@/lib/calc/money';
 import { markFinalTransfer, reopenGroup, type FinalTransfer } from '@/lib/groups/api';
-import { exportCsv, exportPdf, type ExportSource } from '@/lib/groups/export';
+import { exportCsv, exportPdf, exportXlsx, type ExportSource } from '@/lib/groups/export';
 import { canUse } from '@/lib/premium';
 import { summaryUrl } from '@/lib/share';
 import type { GroupCtx } from './types';
@@ -100,14 +100,14 @@ export function FinalTransfersCard({ ctx, transfers }: { ctx: GroupCtx; transfer
 export function GroupActions({ ctx, source, summaryToken, hasExpenses, onFinalize }: {
   ctx: GroupCtx; source: ExportSource; summaryToken: string | null; hasExpenses: boolean; onFinalize: () => void;
 }) {
-  const [busy, setBusy] = useState<'pdf' | 'csv' | 'reabrir' | null>(null);
+  const [busy, setBusy] = useState<'pdf' | 'xlsx' | 'csv' | 'reabrir' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [shared, setShared] = useState(false);
   const [confirmReopen, setConfirmReopen] = useState(false);
   const owner = ctx.me.role === 'owner';
   const finalized = ctx.group.status === 'finalizado';
 
-  async function run(kind: 'pdf' | 'csv' | 'reabrir', fn: () => Promise<void>) {
+  async function run(kind: 'pdf' | 'xlsx' | 'csv' | 'reabrir', fn: () => Promise<void>) {
     setBusy(kind);
     setError(null);
     try {
@@ -148,9 +148,15 @@ export function GroupActions({ ctx, source, summaryToken, hasExpenses, onFinaliz
             </Button>
           )}
           {canUse('excel') && (
-            <Button variant="secondary" disabled={busy !== null} onClick={() => run('csv', () => exportCsv(source))}>
-              {busy === 'csv' ? 'Armando…' : '📊 Excel'}
+            <Button variant="secondary" disabled={busy !== null} onClick={() => run('xlsx', () => exportXlsx(source))}>
+              {busy === 'xlsx' ? 'Armando…' : '📊 Excel'}
             </Button>
+          )}
+          {canUse('excel') && (
+            <button disabled={busy !== null} onClick={() => run('csv', () => exportCsv(source))}
+              className="col-span-2 py-1 text-center text-sm text-stone-500 underline disabled:opacity-50">
+              {busy === 'csv' ? 'Armando…' : 'Descargar en CSV'}
+            </button>
           )}
         </div>
       )}

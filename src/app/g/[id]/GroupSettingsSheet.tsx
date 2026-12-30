@@ -81,7 +81,7 @@ export function GroupSettingsSheet({ ctx, onClose }: { ctx: GroupCtx; onClose: (
             className="mt-1 h-5 w-5 accent-marca" />
           <span className="text-sm">
             Mostrar los alias y CBU también a quienes solo pueden ver
-            <span className="block text-xs text-stone-500">Así pueden transferir sin preguntar. Si no, solo los ven quienes pueden cargar.</span>
+            <span className="block text-xs text-stone-500">Se cargan en Personas, tocando cada nombre, y aparecen en Saldos para copiarlos. Si no activás esto, solo los ven quienes pueden cargar gastos.</span>
           </span>
         </label>
 

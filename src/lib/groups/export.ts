@@ -61,6 +61,13 @@ export async function exportPdf(src: ExportSource) {
   track({ name: 'pdf_descargado' });
 }
 
+const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+export async function exportXlsx(src: ExportSource) {
+  const [{ buildXlsx }, r] = await Promise.all([import('./xlsx'), report(src)]);
+  await deliver(new Blob([buildXlsx(r)], { type: XLSX_TYPE }), `${fileSlug(r.title)}.xlsx`);
+}
+
 export async function exportCsv(src: ExportSource) {
   const r = await report(src);
   await deliver(new Blob([buildCsv(r)], { type: 'text/csv;charset=utf-8' }), `${fileSlug(r.title)}.csv`);
