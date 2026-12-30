@@ -29,7 +29,7 @@ export default function Home() {
             <Link href="/grupos/nuevo" className="mt-6 flex min-h-14 w-full items-center justify-center rounded-xl bg-marca px-9 text-lg font-semibold text-white shadow-sm transition-colors hover:bg-marca-oscuro active:scale-[0.98] sm:inline-flex sm:w-auto lg:mt-8">
               Crear grupo gratis
             </Link>
-            <p className="mt-4 text-balance text-sm text-stone-600 lg:text-base">Gratis y sin registrarte · En pesos y dólares · Anda sin señal</p>
+            <p className="mt-4 text-sm text-stone-600 lg:text-base"><span className="whitespace-nowrap">Gratis y sin registrarte ·</span> <span className="whitespace-nowrap">En pesos y dólares ·</span> <span className="whitespace-nowrap">Anda sin señal</span></p>
           </div>
           <div className="relative">
             <Cinta className="pointer-events-none absolute left-1/2 top-1/2 h-[78%] w-[150%] max-w-none -translate-x-1/2 -translate-y-1/2 overflow-visible lg:left-[58%] lg:h-auto lg:w-[165%]" />

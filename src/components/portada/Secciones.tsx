@@ -61,7 +61,7 @@ export function Franja() {
         <path className="stroke-marca-oscuro" d="M790 138 L1010 330" />
         <path className="stroke-white" d="M1200 -105 L790 138" />
       </svg>
-      <div className={`relative ${ANCHO} pb-64 pt-14 lg:py-32`}>
+      <div className={`relative ${ANCHO} pb-72 pt-14 lg:py-32`}>
         <p className="font-titulo text-[2rem] font-bold leading-[1.1] tracking-tight text-marca-oscuro sm:text-5xl lg:max-w-[36rem] lg:text-[3.5rem]">
           <span className="block">Ustedes disfruten.</span> De las cuentas se ocupa Garpa.
         </p>
