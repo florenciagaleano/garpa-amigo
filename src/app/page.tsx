@@ -19,7 +19,7 @@ const FEATURES = [
   { icon: '💵', title: 'Pesos y dólares', text: 'Cada moneda por separado. Nunca te convierte a un dólar inventado.' },
   { icon: '🔗', title: 'Un link y listo', text: 'Mandalo por WhatsApp: tus amigos cargan o solo miran, como elijas.' },
   { icon: '📵', title: 'Anda sin señal', text: 'En la ruta o en la montaña cargás igual; se sube solo cuando vuelve internet.' },
-  { icon: '🔔', title: 'Te avisa', text: 'Cuando alguien carga un gasto o cuando se cierran las cuentas.' },
+  { icon: '🔔', title: 'Te avisa, si querés', text: 'Activá los avisos y enterate cuando alguien carga un gasto o se cierran las cuentas.' },
   { icon: '🧾', title: 'PDF y Excel', text: 'El resumen final prolijo para mandar al grupo y que no haya dudas.' },
   { icon: '🧮', title: 'Divisiones de verdad', text: 'Iguales, por montos, por porcentaje o por partes (la pareja cuenta doble).' },
 ];

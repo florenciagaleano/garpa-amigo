@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { NotificationsBanner } from '@/components/NotificationsBanner';
 import { NotificationsSheet } from '@/components/NotificationsSheet';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { SharePanel } from '@/components/SharePanel';
@@ -232,6 +233,10 @@ export function GroupView({ groupId }: { groupId: string }) {
       </header>
 
       <div className="pt-3">
+        {/* Se vuelve a armar al cerrar la hoja de avisos, por si los activó ahí. */}
+        {tab === 'gastos' && group.status === 'activo' && me.participant_id && !offlineSince && sheet?.kind !== 'avisos' && (
+          <NotificationsBanner onOpenSettings={() => setSheet({ kind: 'avisos' })} />
+        )}
         {tab === 'gastos' && pending.length > 0 && (
           <section className="mb-4 rounded-2xl border border-dashed border-stone-300 bg-white p-4">
             <h2 className="font-semibold">Por subir ({pending.length})</h2>
