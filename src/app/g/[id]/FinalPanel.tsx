@@ -63,9 +63,9 @@ export function FinalTransfersCard({ ctx, transfers }: { ctx: GroupCtx; transfer
                 <li key={t.id} className={`rounded-xl border p-3 ${done ? 'border-a-favor/30 bg-a-favor-fondo/40' : 'border-stone-100'}`}>
                   <div className="flex items-center gap-2">
                     {from && <PersonAvatar name={from.name} color={from.color} size={28} />}
-                    <span className="text-sm"><b>{from?.name}</b> le paga a <b>{to?.name}</b></span>
+                    <span className="min-w-0 break-words text-sm"><b>{from?.name}</b> le paga a <b>{to?.name}</b></span>
                   </div>
-                  <div className="mt-2 flex items-center justify-between gap-2">
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                     <span className={`text-xl font-semibold tabular-nums ${done ? 'text-stone-400 line-through' : ''}`}>
                       {formatMoney(t.amount_cents, t.currency)}
                     </span>

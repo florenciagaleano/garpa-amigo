@@ -13,6 +13,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - El manifest suma `id` fijo y categorías (finanzas, utilidades).
 
 ### Corregido
+- Algunas pantallas (nuevo grupo, nuevo gasto, personas y saldos) se deslizaban de costado en celulares con la letra agrandada o con nombres largos.
+- En la pantalla del grupo, el botón "Cargar gasto" tapaba los links del pie de página.
 - Los headers de seguridad (CSP, X-Frame-Options, etc.) pasan a `next.config.ts`: en Netlify, los de `netlify.toml` no llegaban a las páginas, solo a imágenes y archivos.
 - Privacidad ya no dice que un grupo se puede borrar desde sus ajustes (esa opción todavía no existe): se pide por contacto.
 

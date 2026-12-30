@@ -54,9 +54,9 @@ export function BalancesTab({ ctx, summaries, settlements, onPay, finalTransfers
                     <li key={key} className="rounded-xl border border-stone-100 p-3">
                       <div className="flex items-center gap-2">
                         {from && <PersonAvatar name={from.name} color={from.color} size={28} />}
-                        <span className="text-sm"><b>{from?.name}</b> le paga a <b>{to?.name}</b></span>
+                        <span className="min-w-0 break-words text-sm"><b>{from?.name}</b> le paga a <b>{to?.name}</b></span>
                       </div>
-                      <div className="mt-2 flex items-center justify-between">
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2">
                         <span className="text-xl font-semibold tabular-nums">{formatMoney(t.amountCents, s.currency)}</span>
                         {ctx.canEdit && (
                           <button onClick={() => onPay({ from: t.fromId, to: t.toId, currency: s.currency, amountCents: t.amountCents })}
@@ -88,7 +88,7 @@ export function BalancesTab({ ctx, summaries, settlements, onPay, finalTransfers
                     <li key={p.participantId} className="flex items-center gap-3 py-2.5">
                       {person && <PersonAvatar name={person.name} color={person.color} size={32} />}
                       <span className="min-w-0 flex-1">
-                        <span className="block font-medium">{person?.name}</span>
+                        <span className="block break-words font-medium">{person?.name}</span>
                         <span className="block text-xs text-stone-500">
                           Puso {formatMoney(p.paidCents, s.currency)} · Le tocaba {formatMoney(p.owedCents, s.currency)}
                         </span>
@@ -132,7 +132,7 @@ export function BalancesTab({ ctx, summaries, settlements, onPay, finalTransfers
           <ul className="divide-y divide-stone-100 rounded-2xl bg-white shadow-sm">
             {settlements.map((st) => (
               <li key={st.id} className="flex items-center gap-2 px-4 py-3 text-sm">
-                <span className="flex-1">
+                <span className="min-w-0 flex-1 break-words">
                   <b>{ctx.nameOf(st.from_participant)}</b> le pagó a <b>{ctx.nameOf(st.to_participant)}</b>
                   <span className="block text-xs text-stone-500">{formatDate(st.paid_on)}{st.note ? ` · ${st.note}` : ''}</span>
                 </span>

@@ -130,10 +130,10 @@ export function ExpenseFormSheet({ ctx, expenseId, onClose }: { ctx: GroupCtx; e
               {people.map((p) => (
                 <li key={p.id} className="flex items-center gap-2">
                   <PersonAvatar name={p.name} color={p.color} size={28} />
-                  <span className="flex-1 text-sm">{p.name}</span>
+                  <span className="min-w-0 flex-1 break-words text-sm">{p.name}</span>
                   <input value={form.payerAmounts[p.id] ?? ''} inputMode="decimal" placeholder="0" aria-label={`Lo que pagó ${p.name}`}
                     onChange={(e) => set({ payerAmounts: { ...form.payerAmounts, [p.id]: e.target.value } })}
-                    className="w-32 rounded-lg border border-stone-300 bg-white px-3 py-2 text-right tabular-nums" />
+                    className="w-32 min-w-0 rounded-lg border border-stone-300 bg-white px-3 py-2 text-right tabular-nums" />
                 </li>
               ))}
             </ul>
@@ -150,7 +150,7 @@ export function ExpenseFormSheet({ ctx, expenseId, onClose }: { ctx: GroupCtx; e
           </div>
           {advanced && (
             <div className="space-y-3">
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {(Object.keys(SPLIT_LABEL) as SplitType[]).map((t) => (
                   <Chip key={t} active={form.splitType === t} onClick={() => set({ splitType: t })}>{SPLIT_LABEL[t]}</Chip>
                 ))}
@@ -162,16 +162,16 @@ export function ExpenseFormSheet({ ctx, expenseId, onClose }: { ctx: GroupCtx; e
                   return (
                     <li key={p.id} className="flex items-center gap-2">
                       <button onClick={() => toggleIncluded(p.id)} aria-pressed={on}
-                        className={`flex h-6 w-6 items-center justify-center rounded-md border ${on ? 'border-marca bg-marca text-white' : 'border-stone-300 bg-white'}`}>
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${on ? 'border-marca bg-marca text-white' : 'border-stone-300 bg-white'}`}>
                         {on ? '✓' : ''}
                       </button>
                       <PersonAvatar name={p.name} color={p.color} size={28} />
-                      <span className={`flex-1 text-sm ${on ? '' : 'text-stone-400'}`}>{p.name}</span>
+                      <span className={`min-w-0 flex-1 break-words text-sm ${on ? '' : 'text-stone-400'}`}>{p.name}</span>
                       {on && form.splitType !== 'iguales' && (
                         <input value={form.splitValues[p.id] ?? ''} inputMode="decimal" aria-label={`Valor para ${p.name}`}
                           placeholder={form.splitType === 'porcentajes' ? '%' : form.splitType === 'partes' ? '1' : '0'}
                           onChange={(e) => set({ splitValues: { ...form.splitValues, [p.id]: e.target.value } })}
-                          className="w-24 rounded-lg border border-stone-300 bg-white px-3 py-2 text-right tabular-nums" />
+                          className="w-24 min-w-0 rounded-lg border border-stone-300 bg-white px-3 py-2 text-right tabular-nums" />
                       )}
                       {on && owed !== undefined && (
                         <span className="w-24 text-right text-sm tabular-nums text-stone-500">{formatMoney(owed, form.currency)}</span>

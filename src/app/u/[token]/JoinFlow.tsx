@@ -54,7 +54,7 @@ export function JoinFlow({ token }: { token: string }) {
   return (
     <section className="mt-16 text-center">
       <div className="text-5xl">{preview.emoji}</div>
-      <h1 className="mt-3 text-2xl font-semibold">{preview.group_name}</h1>
+      <h1 className="mt-3 break-words text-2xl font-semibold">{preview.group_name}</h1>
       <p className="mt-2 text-stone-600">
         {preview.kind === 'editor'
           ? 'Te invitaron a cargar y ver los gastos de este grupo.'

@@ -18,7 +18,7 @@ export function Button({
   }[variant];
   return (
     <button type={type} onClick={onClick} disabled={disabled}
-      className={`rounded-xl px-4 py-3 active:scale-[0.98] disabled:opacity-50 ${styles} ${className}`}>
+      className={`break-words rounded-xl px-4 py-3 active:scale-[0.98] disabled:opacity-50 ${styles} ${className}`}>
       {children}
     </button>
   );
@@ -44,7 +44,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
         onClick={(e) => e.stopPropagation()}>
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-stone-300" />
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 className="min-w-0 break-words text-lg font-semibold">{title}</h2>
           <button onClick={onClose} className="px-2 text-2xl leading-none text-stone-400" aria-label="Cerrar">×</button>
         </div>
         {children}
@@ -56,7 +56,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 export function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" onClick={onClick}
-      className={`rounded-full px-3 py-1.5 text-sm ${active ? 'bg-marca text-white' : 'border border-stone-300 bg-white text-stone-700'}`}>
+      className={`max-w-full break-words rounded-full px-3 py-1.5 text-sm ${active ? 'bg-marca text-white' : 'border border-stone-300 bg-white text-stone-700'}`}>
       {children}
     </button>
   );

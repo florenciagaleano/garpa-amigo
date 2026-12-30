@@ -36,3 +36,8 @@ body {
   background: var(--color-fondo);
   color: var(--color-tinta);
 }
+
+/* El botón fijo "Cargar gasto" no tiene que tapar los links del pie: se le deja lugar abajo. */
+body:has([data-boton-flotante]) footer {
+  padding-bottom: 7.5rem;
+}

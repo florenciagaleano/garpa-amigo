@@ -70,9 +70,9 @@ export default function NuevoGrupo() {
 
       <div className="flex gap-3">
         <input value={emoji} onChange={(e) => setEmoji(e.target.value.slice(0, 4))} aria-label="Emoji"
-          className="w-16 rounded-xl border border-stone-300 bg-white text-center text-3xl" />
+          className="w-16 shrink-0 rounded-xl border border-stone-300 bg-white text-center text-3xl" />
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Bariloche 2027" maxLength={60} autoFocus
-          aria-label="Nombre del grupo" className="flex-1 rounded-xl border border-stone-300 bg-white px-4 py-3 text-lg" />
+          aria-label="Nombre del grupo" className="min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-4 py-3 text-lg" />
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -89,15 +89,15 @@ export default function NuevoGrupo() {
         <span className="text-sm font-medium text-stone-600">¿Quiénes más participan?</span>
         <div className="mt-2 flex flex-wrap gap-2">
           {people.map((p) => (
-            <span key={p} className="flex items-center gap-1 rounded-full bg-marca-claro/40 py-1 pl-3 pr-1 text-sm">
-              {p}
+            <span key={p} className="flex max-w-full items-center gap-1 rounded-full bg-marca-claro/40 py-1 pl-3 pr-1 text-sm">
+              <span className="min-w-0 break-words">{p}</span>
               <button onClick={() => setPeople(people.filter((x) => x !== p))} aria-label={`Sacar a ${p}`} className="px-2 text-stone-500">×</button>
             </span>
           ))}
         </div>
         <div className="mt-2 flex gap-2">
           <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} placeholder="Nombre y Enter" maxLength={40}
-            enterKeyHint="next" className="flex-1 rounded-xl border border-stone-300 bg-white px-4 py-3" />
+            enterKeyHint="next" className="min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-4 py-3" />
           <Button variant="secondary" onClick={addPerson}>Sumar</Button>
         </div>
         <p className="mt-1 text-xs text-stone-500">Solo el nombre. Después podés sumar más gente o compartir el link.</p>

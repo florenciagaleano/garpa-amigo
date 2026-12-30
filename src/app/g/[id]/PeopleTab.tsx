@@ -36,7 +36,7 @@ export function PeopleTab({ ctx }: { ctx: GroupCtx }) {
               <button disabled={!ctx.canEdit} onClick={() => setEditing(p)} className="flex w-full items-center gap-3 px-4 py-3 text-left">
                 <PersonAvatar name={p.name} color={p.color} />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-medium">
+                  <span className="block break-words font-medium">
                     {p.name}{p.id === ctx.me.participant_id && <span className="font-normal text-stone-500"> (vos)</span>}
                   </span>
                   <span className="block truncate text-sm text-stone-500">
@@ -54,7 +54,7 @@ export function PeopleTab({ ctx }: { ctx: GroupCtx }) {
       {ctx.canEdit && (
         <div className="flex gap-2">
           <input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()}
-            placeholder="Sumar persona" maxLength={40} className="flex-1 rounded-xl border border-stone-300 bg-white px-4 py-3" />
+            placeholder="Sumar persona" maxLength={40} className="min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-4 py-3" />
           <Button onClick={add}>Sumar</Button>
         </div>
       )}

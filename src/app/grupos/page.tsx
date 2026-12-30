@@ -50,7 +50,7 @@ export default function MisGrupos() {
           <li key={g.id}>
             <Link href={`/g/${g.id}`} className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-sm active:scale-[0.99]">
               <span className="text-3xl">{g.emoji}</span>
-              <span className="flex-1">
+              <span className="min-w-0 flex-1 break-words">
                 <span className="block font-semibold">{g.name}</span>
                 <span className="text-sm text-stone-500">
                   {g.status === 'finalizado' ? 'Finalizado' : g.role === 'viewer' ? 'Solo ver' : 'Activo'}
