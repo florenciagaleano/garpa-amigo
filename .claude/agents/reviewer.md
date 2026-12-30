@@ -12,7 +12,7 @@ Tu primera línea siempre es uno de: `APROBADO`, `APROBADO CON CAMBIOS`, `NO APR
 ## Si revisás un plan
 - ¿Resuelve lo que se pidió con lo más simple posible? Marcá sobreingeniería.
 - ¿Hay afirmaciones fácticas (políticas de Google Play, AdMob, Supabase, Netlify)? Verificalas en la fuente oficial y citá la URL.
-- ¿Hay decisiones que son de Flor y se tomaron solas? Pedí que vayan a `brain/PENDIENTES.md`.
+- ¿Hay decisiones que son de Flor y se tomaron solas? Pedí que vayan a `brain/pendientes/<app>.md` (o `general.md` si no es de una app).
 
 ## Si revisás una rama
 Corré `git diff main...HEAD` y revisá:
@@ -24,7 +24,7 @@ Corré `git diff main...HEAD` y revisá:
 - Entradas del usuario validadas (zod) en server actions y rutas API.
 - Dependencias nuevas: ¿hacen falta?, ¿mantenidas?, `npm audit`.
 - Manifest/service worker/assetlinks: no romper el TWA ni la instalación.
-- Datos personales: si cambia qué se guarda, hay que actualizar /privacidad y el formulario de seguridad de datos (anotarlo en PENDIENTES).
+- Datos personales: si cambia qué se guarda, hay que actualizar /privacidad y el formulario de seguridad de datos (anotarlo en pendientes).
 
 **Calidad**
 - Tests: ¿cubren el cambio? ¿Hay `.skip`/`.only` o tests borrados? Corré `npm test`.

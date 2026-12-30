@@ -24,7 +24,7 @@ Sos el builder. Implementás exactamente una tarea, nada más.
 - Agregar dependencias sin anotarlo en el resumen (el reviewer las revisa).
 
 ## Si te trabás
-Si la tarea necesita una decisión de Flor o algo fuera de alcance, pará, anotalo en `brain/PENDIENTES.md` y devolvé qué falta. No improvises.
+Si la tarea necesita una decisión de Flor o algo fuera de alcance, pará, anotalo en `brain/pendientes/<app>.md` (o `general.md` si no es de una app) y devolvé qué falta. No improvises.
 
 ## Resumen que devolvés
 Rama, archivos tocados, tests agregados, resultado de typecheck/test/build, dependencias nuevas, y dudas.

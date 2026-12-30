@@ -68,7 +68,7 @@ export function SharePanel({ groupName, editorToken, viewerToken, onSkip }: Prop
       {viewerToken && (
         <div className="px-1">
           <p className="text-sm text-stone-700">¿Preferís que solo puedan ver lo que cargás?</p>
-          <button onClick={() => copy('viewer')} className="mt-1 text-sm font-medium text-marca underline">
+          <button onClick={() => copy('viewer')} className="py-2 text-sm font-medium text-marca underline">
             {copied === 'viewer' ? '¡Copiado!' : 'Copiá este otro link.'}
           </button>
         </div>

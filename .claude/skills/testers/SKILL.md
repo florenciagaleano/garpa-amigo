@@ -15,4 +15,4 @@ Para cada app en prueba cerrada mostrá:
 Reglas:
 - Los datos de testers (mails) viven en Play Console y en la lista de Google Groups, **no** en el repo. En el brain solo alias.
 - Si faltan testers o alguien desinstaló, decíselo a Flor con un mensaje listo para mandar por WhatsApp (lo manda ella).
-- Cuando llegan a 14 días, recordá que hay que pedir el acceso a producción desde Play Console (lo hace Flor) y anotalo en PENDIENTES.
+- Cuando llegan a 14 días, recordá que hay que pedir el acceso a producción desde Play Console (lo hace Flor) y anotalo en pendientes.

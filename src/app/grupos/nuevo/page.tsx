@@ -104,7 +104,7 @@ export default function NuevoGrupo() {
       </div>
 
       <div>
-        <button onClick={() => setMore(!more)} className="text-sm font-medium text-marca">
+        <button onClick={() => setMore(!more)} className="py-2 text-sm font-medium text-marca">
           {more ? '− Menos opciones' : '+ Más opciones'}
         </button>
         {more && (

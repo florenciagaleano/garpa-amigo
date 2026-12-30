@@ -8,6 +8,8 @@
   --color-sol: #e9ac38; /* dorado del logo */
   --color-fondo: #f5eee2; /* beige cálido */
   --color-tinta: #1c1917;
+  /* Gris de los textos chicos: un poco más oscuro que el de Tailwind, para que se lea sobre el beige (contraste AA). */
+  --color-stone-500: #6a625c;
 
   --color-a-favor: #15803d;
   --color-a-favor-fondo: #dcfce7;
@@ -35,6 +37,11 @@ html {
 body {
   background: var(--color-fondo);
   color: var(--color-tinta);
+}
+
+/* Las preguntas que se abren: alto cómodo para el dedo. */
+summary {
+  min-height: 2rem;
 }
 
 /* El botón fijo "Cargar gasto" no tiene que tapar los links del pie: se le deja lugar abajo. */

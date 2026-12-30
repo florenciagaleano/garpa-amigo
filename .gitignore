@@ -25,3 +25,8 @@ key.properties
 google-services.json
 service-account*.json
 *.tsbuildinfo
+
+# Pruebas de pantallas (generado)
+capturas/
+test-results/
+playwright-report/

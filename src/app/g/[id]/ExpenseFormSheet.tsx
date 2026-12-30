@@ -146,7 +146,7 @@ export function ExpenseFormSheet({ ctx, expenseId, onClose }: { ctx: GroupCtx; e
             <p className="text-sm font-medium text-stone-600">
               Entre {form.included.length === ctx.active.length && form.splitType === 'iguales' ? 'todos, en partes iguales' : 'quiénes'}
             </p>
-            <button onClick={() => setAdvanced(!advanced)} className="text-sm font-medium text-marca">{advanced ? 'Listo' : 'Cambiar'}</button>
+            <button onClick={() => setAdvanced(!advanced)} className="py-2 text-sm font-medium text-marca">{advanced ? 'Listo' : 'Cambiar'}</button>
           </div>
           {advanced && (
             <div className="space-y-3">

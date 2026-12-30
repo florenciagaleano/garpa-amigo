@@ -180,11 +180,12 @@ export function GroupView({ groupId }: { groupId: string }) {
 
   return (
     <div className="pb-4">
-      <header className="sticky top-0 z-10 -mx-4 bg-fondo/95 px-4 pb-2 pt-5 backdrop-blur">
-        <div className="flex items-center gap-3">
-          <Link href="/grupos" aria-label="Volver a mis grupos" className="text-2xl text-stone-400">‹</Link>
-          <span className="text-3xl">{group.emoji}</span>
-          <h1 className="flex-1 truncate text-xl font-semibold text-marca-oscuro">{group.name}</h1>
+      <header className="sticky top-0 z-10 -mx-4 [@media(max-height:30rem)]:static bg-fondo/95 px-4 pb-2 pt-5 backdrop-blur">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Link href="/grupos" aria-label="Volver a mis grupos" className="-mx-3 flex h-11 w-9 shrink-0 items-center justify-center text-2xl text-stone-500">‹</Link>
+          <span className="mr-auto text-3xl">{group.emoji}</span>
+          {/* El nombre va en su propio renglón: al lado de los botones, en un celu angosto quedaba una sola letra. */}
+          <h1 className="order-last line-clamp-2 w-full break-words text-xl font-semibold text-marca-oscuro">{group.name}</h1>
           <button onClick={() => setSheet({ kind: 'avisos' })} aria-label="Avisos"
             className="flex h-9 w-9 items-center justify-center rounded-full text-lg text-stone-500 active:bg-stone-200">🔔</button>
           {me.role === 'owner' && group.status === 'activo' && (
@@ -198,7 +199,7 @@ export function GroupView({ groupId }: { groupId: string }) {
           )}
         </div>
 
-        <button onClick={() => setSheet({ kind: 'whoami' })} className="mt-3 flex w-full items-center gap-2 text-left">
+        <button onClick={() => setSheet({ kind: 'whoami' })} className="mt-2 flex min-h-9 w-full items-center gap-2 text-left">
           {myPerson ? <PersonAvatar name={myPerson.name} color={myPerson.color} size={28} /> : null}
           <span className="flex flex-wrap gap-2">
             {!me.participant_id && <span className="text-sm text-marca underline">Elegí quién sos para ver tu saldo</span>}

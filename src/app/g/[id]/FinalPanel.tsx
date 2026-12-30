@@ -66,7 +66,7 @@ export function FinalTransfersCard({ ctx, transfers }: { ctx: GroupCtx; transfer
                     <span className="min-w-0 break-words text-sm"><b>{from?.name}</b> le paga a <b>{to?.name}</b></span>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                    <span className={`text-xl font-semibold tabular-nums ${done ? 'text-stone-400 line-through' : ''}`}>
+                    <span className={`text-xl font-semibold tabular-nums ${done ? 'text-stone-500 line-through' : ''}`}>
                       {formatMoney(t.amount_cents, t.currency)}
                     </span>
                     {canMark(t) ? (
@@ -81,7 +81,7 @@ export function FinalTransfersCard({ ctx, transfers }: { ctx: GroupCtx; transfer
                   {alias && !done && (
                     <button onClick={() => copy(alias, t.id)}
                       className="mt-2 flex w-full items-center justify-between rounded-lg bg-stone-100 px-3 py-2 text-left text-sm">
-                      <span className="truncate">Alias/CBU de {to?.name}: <b>{alias}</b></span>
+                      <span className="min-w-0 break-words">Alias/CBU de {to?.name}: <b>{alias}</b></span>
                       <span className="ml-2 shrink-0 font-medium text-marca">{copied === t.id ? '¡Copiado!' : 'Copiar'}</span>
                     </button>
                   )}
@@ -162,7 +162,7 @@ export function GroupActions({ ctx, source, summaryToken, hasExpenses, onFinaliz
           )}
           {canUse('excel') && (
             <button disabled={busy !== null} onClick={() => run('csv', () => exportCsv(source))}
-              className="col-span-2 py-1 text-center text-sm text-stone-500 underline disabled:opacity-50">
+              className="col-span-2 py-2 text-center text-sm text-stone-500 underline disabled:opacity-50">
               {busy === 'csv' ? 'Armando…' : 'Descargar en CSV'}
             </button>
           )}

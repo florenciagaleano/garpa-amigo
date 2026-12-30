@@ -52,7 +52,7 @@ export default function Home() {
           Crear grupo gratis
         </Link>
         <p className="mt-3 text-sm text-stone-500">Sin registrarte · En pesos y dólares · Anda sin señal</p>
-        <Link href="/grupos" className="mt-4 inline-block text-sm font-medium text-marca">Ya tengo grupos →</Link>
+        <Link href="/grupos" className="mt-2 inline-block py-2 text-sm font-medium text-marca">Ya tengo grupos →</Link>
       </section>
 
       {/* Ejemplo */}
