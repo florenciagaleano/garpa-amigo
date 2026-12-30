@@ -3,6 +3,7 @@
 import { track } from '../analytics';
 import { todayInBuenosAires } from '../calc/dates';
 import { APP_VERSION } from '../env';
+import { isIos, isStandalone } from '../push/client';
 import { loadExpensesForExport } from './api';
 import { buildCsv, buildReport, fileSlug, type ReportInput } from './report';
 
@@ -28,21 +29,31 @@ async function logoDataUrl(): Promise<string | null> {
   }
 }
 
-/**
- * En el celular abre el menú de compartir (para mandarlo directo por WhatsApp);
- * en la compu, o si no se puede compartir, lo descarga.
- */
-async function deliver(blob: Blob, filename: string) {
-  const file = new File([blob], filename, { type: blob.type });
-  const phone = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
-  if (phone && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: filename });
-      return;
-    } catch (e) {
-      if ((e as Error).name === 'AbortError') return; // la persona cerró el menú
-    }
+function toFile(blob: Blob, filename: string) {
+  return new File([blob], filename, { type: blob.type });
+}
+
+/** ¿Este celular puede mandar un PDF por WhatsApp y demás? En la compu se descarga y listo. */
+export function canSharePdf(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia?.('(pointer: coarse)').matches) return false;
+  return navigator.canShare?.({ files: [toFile(new Blob([], { type: 'application/pdf' }), 'resumen.pdf')] }) ?? false;
+}
+
+/** Abre el menú de compartir. Devuelve false si no se pudo (cerrar el menú cuenta como resuelto). */
+async function share(blob: Blob, filename: string): Promise<boolean> {
+  const file = toFile(blob, filename);
+  if (!navigator.canShare?.({ files: [file] })) return false;
+  try {
+    await navigator.share({ files: [file], title: filename });
+    return true;
+  } catch (e) {
+    return (e as Error).name === 'AbortError'; // la persona cerró el menú
   }
+}
+
+async function download(blob: Blob, filename: string) {
+  // iPhone con la app instalada: las descargas no son confiables; "Guardar en Archivos" está en compartir.
+  if (isIos() && isStandalone() && await share(blob, filename)) return;
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -53,11 +64,23 @@ async function deliver(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export async function exportPdf(src: ExportSource) {
+async function makePdf(src: ExportSource) {
   // La librería de PDF se baja solo cuando alguien la usa (la app sigue liviana).
   const [{ renderPdf }, r, logo] = await Promise.all([import('./pdf'), report(src), logoDataUrl()]);
   const doc = renderPdf(r, { logoDataUrl: logo, version: APP_VERSION, generatedOn: todayInBuenosAires() });
-  await deliver(doc.output('blob'), `${fileSlug(r.title)}.pdf`);
+  return { blob: doc.output('blob'), filename: `${fileSlug(r.title)}.pdf` };
+}
+
+export async function exportPdf(src: ExportSource) {
+  const { blob, filename } = await makePdf(src);
+  await download(blob, filename);
+  track({ name: 'pdf_descargado' });
+}
+
+/** Manda el PDF directo por WhatsApp o lo que elija. Si el celular no deja, lo descarga. */
+export async function sharePdf(src: ExportSource) {
+  const { blob, filename } = await makePdf(src);
+  if (!(await share(blob, filename))) await download(blob, filename);
   track({ name: 'pdf_descargado' });
 }
 
@@ -65,10 +88,10 @@ const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.s
 
 export async function exportXlsx(src: ExportSource) {
   const [{ buildXlsx }, r] = await Promise.all([import('./xlsx'), report(src)]);
-  await deliver(new Blob([buildXlsx(r)], { type: XLSX_TYPE }), `${fileSlug(r.title)}.xlsx`);
+  await download(new Blob([buildXlsx(r)], { type: XLSX_TYPE }), `${fileSlug(r.title)}.xlsx`);
 }
 
 export async function exportCsv(src: ExportSource) {
   const r = await report(src);
-  await deliver(new Blob([buildCsv(r)], { type: 'text/csv;charset=utf-8' }), `${fileSlug(r.title)}.csv`);
+  await download(new Blob([buildCsv(r)], { type: 'text/csv;charset=utf-8' }), `${fileSlug(r.title)}.csv`);
 }

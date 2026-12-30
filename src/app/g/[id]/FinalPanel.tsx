@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { Button, ErrorBox } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { formatMoney } from '@/lib/calc/money';
 import { markFinalTransfer, reopenGroup, type FinalTransfer } from '@/lib/groups/api';
-import { exportCsv, exportPdf, exportXlsx, type ExportSource } from '@/lib/groups/export';
+import { canSharePdf, exportCsv, exportPdf, exportXlsx, sharePdf, type ExportSource } from '@/lib/groups/export';
 import { canUse } from '@/lib/premium';
 import { summaryUrl } from '@/lib/share';
 import type { GroupCtx } from './types';
@@ -100,14 +100,16 @@ export function FinalTransfersCard({ ctx, transfers }: { ctx: GroupCtx; transfer
 export function GroupActions({ ctx, source, summaryToken, hasExpenses, onFinalize }: {
   ctx: GroupCtx; source: ExportSource; summaryToken: string | null; hasExpenses: boolean; onFinalize: () => void;
 }) {
-  const [busy, setBusy] = useState<'pdf' | 'xlsx' | 'csv' | 'reabrir' | null>(null);
+  const [busy, setBusy] = useState<'pdf' | 'compartir-pdf' | 'xlsx' | 'csv' | 'reabrir' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [shared, setShared] = useState(false);
   const [confirmReopen, setConfirmReopen] = useState(false);
+  const [shareable, setShareable] = useState(false);
+  useEffect(() => setShareable(canSharePdf()), []);
   const owner = ctx.me.role === 'owner';
   const finalized = ctx.group.status === 'finalizado';
 
-  async function run(kind: 'pdf' | 'xlsx' | 'csv' | 'reabrir', fn: () => Promise<void>) {
+  async function run(kind: 'pdf' | 'compartir-pdf' | 'xlsx' | 'csv' | 'reabrir', fn: () => Promise<void>) {
     setBusy(kind);
     setError(null);
     try {
@@ -150,6 +152,12 @@ export function GroupActions({ ctx, source, summaryToken, hasExpenses, onFinaliz
           {canUse('excel') && (
             <Button variant="secondary" disabled={busy !== null} onClick={() => run('xlsx', () => exportXlsx(source))}>
               {busy === 'xlsx' ? 'Armando…' : '📊 Excel'}
+            </Button>
+          )}
+          {canUse('pdf') && shareable && (
+            <Button variant="secondary" className="col-span-2" disabled={busy !== null}
+              onClick={() => run('compartir-pdf', () => sharePdf(source))}>
+              {busy === 'compartir-pdf' ? 'Armando PDF…' : 'Compartir PDF'}
             </Button>
           )}
           {canUse('excel') && (
