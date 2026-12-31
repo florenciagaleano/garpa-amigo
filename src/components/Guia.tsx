@@ -1,14 +1,18 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { Encabezado } from './portada/Encabezado';
+import { fuenteTitulos } from './portada/fuente';
 
 /** Página de ayuda que también se encuentra en Google. */
 export function Guia({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <article className="pt-8 pb-4 leading-relaxed text-stone-700 [&_b]:text-tinta [&_h2]:mt-8 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-marca-oscuro [&_li]:mt-2 [&_ol]:mt-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5">
-      <Link href="/?inicio" className="text-sm text-marca">← Garpa Amigo</Link>
-      <h1 className="mt-3 text-3xl font-bold leading-tight text-marca-oscuro">{titulo}</h1>
-      {children}
-    </article>
+    <div className={fuenteTitulos.variable}>
+      <Encabezado />
+      <article className="mx-auto max-w-[680px] px-4 pt-6 pb-14 leading-relaxed text-stone-700 lg:pt-12 lg:pb-24 lg:text-lg lg:leading-relaxed [&_b]:text-tinta [&_h2]:mt-10 [&_h2]:font-titulo [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:leading-tight [&_h2]:text-marca-oscuro lg:[&_h2]:mt-14 lg:[&_h2]:text-3xl [&_li]:mt-2 [&_ol]:mt-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5">
+        <h1 className="text-balance font-titulo text-[2rem] font-bold leading-[1.1] tracking-tight text-marca-oscuro lg:mb-8 lg:text-[3.25rem]">{titulo}</h1>
+        {children}
+      </article>
+    </div>
   );
 }
 

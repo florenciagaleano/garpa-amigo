@@ -6,6 +6,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 ## [Sin publicar]
 
 ### Agregado
+- **Portada nueva**, a todo el ancho en compu: ejemplo con tres casos (viaje, asado y casa), pasos con recortes reales de la app, guías, preguntas e instalación. Las dos guías usan el mismo encabezado. Las pantallas de la app no cambian.
 - **Cartel para activar los avisos** dentro del grupo (antes solo estaban en la 🔔). Si lo cerrás, no vuelve. La portada aclara que se activan.
 - **Compartir PDF**: botón aparte en el celular, para mandarlo directo por WhatsApp.
 - **Excel con formato** (`.xlsx`): hoja de resumen y hoja de gastos con filtros, montos y fechas de verdad. El CSV sigue como opción.

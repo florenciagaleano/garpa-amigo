@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { CrearGrupo, Guia, Tabla } from '@/components/Guia';
 import { formatMoney } from '@/lib/calc';
-import { EXAMPLE_EXPENSES, examplePerson, exampleTransfers } from '@/lib/landing/example';
+import { EJEMPLOS, transferencias } from '@/lib/landing/example';
 import { metadatos } from '@/lib/seo';
 
 export const metadata = metadatos({
@@ -9,6 +9,9 @@ export const metadata = metadatos({
   descripcion: 'Qué anotar, cómo manejar pesos y dólares y cómo saldar todo con pocas transferencias. Con un ejemplo y las cuentas hechas.',
   ruta: '/dividir-gastos-de-viaje',
 });
+
+const VIAJE = EJEMPLOS.find((e) => e.id === 'viaje')!;
+const nombre = (id: string) => VIAJE.personas.find((p) => p.id === id)!.name;
 
 export default function GastosDeViaje() {
   return (
@@ -35,14 +38,14 @@ export default function GastosDeViaje() {
       <Tabla
         titulo="Lo que pagó cada uno"
         columnas={['Gasto', 'Pagó', 'Monto']}
-        filas={EXAMPLE_EXPENSES.map((e) => [e.description, e.payerName, formatMoney(e.amountCents, e.currency)])}
+        filas={VIAJE.gastos.map((e) => [e.description, nombre(e.payers[0]!.participantId), formatMoney(e.amountCents, e.currency)])}
       />
       <div className="mt-4 rounded-2xl bg-marca-claro/15 p-4">
         <h3 className="font-semibold text-marca-oscuro">Así se salda</h3>
         <ul>
-          {exampleTransfers().map((t) => (
+          {transferencias(VIAJE).map((t) => (
             <li key={`${t.currency}-${t.fromId}-${t.toId}`}>
-              {examplePerson(t.fromId).name} le paga <b>{formatMoney(t.amountCents, t.currency)}</b> a {examplePerson(t.toId).name}
+              {nombre(t.fromId)} le paga <b>{formatMoney(t.amountCents, t.currency)}</b> a {nombre(t.toId)}
             </li>
           ))}
         </ul>

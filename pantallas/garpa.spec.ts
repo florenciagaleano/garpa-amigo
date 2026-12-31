@@ -39,9 +39,6 @@ for (const pantalla of PANTALLAS) {
 }
 
 test('la portada en compu no es la del celu', async ({ page }) => {
-  // PENDIENTE: hoy usa 416 px de 1440. Cuando se mergee el rediseño (feat/portada-nueva) esto va a avisar
-  // "Expected to fail, but passed": ahí borrá la línea de abajo y el control queda puesto para siempre.
-  test.fail();
   await page.goto('/?inicio');
   const lista: string[] = [];
   for (const m of MEDIDAS.filter((x) => x.tipo === 'compu')) {
