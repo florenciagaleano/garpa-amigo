@@ -10,6 +10,7 @@ gh api repos/florenciagaleano/taller/contents/brain/apps.md -H "Accept: applicat
 Si cambiás algo de eso, actualizá `brain/apps.md` en `taller`.
 
 ## ⚠️ Lo más importante
+- **No activar ningún tipo de monetización sin avisar antes que puede hacer pública la dirección de la titular de la cuenta.**
 - **Cada push a `main` se publica en producción** (Netlify). Trabajá siempre en una rama y abrí un PR. La guardia (`.claude/hooks/guard.mjs`) lo bloquea igual.
 - Mergear, migraciones a la base real, variables de Netlify, Play Console y firma de la app: **solo Flor**.
 - Si te falta una decisión de producto, plata, textos legales o nombres: anotala en `../taller/brain/pendientes/garpa-amigo.md`. No la inventes.
