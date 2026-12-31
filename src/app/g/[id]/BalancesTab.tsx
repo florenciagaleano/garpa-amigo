@@ -60,13 +60,13 @@ export function BalancesTab({ ctx, summaries, settlements, onPay, finalTransfers
                         <span className="text-xl font-semibold tabular-nums">{formatMoney(t.amountCents, s.currency)}</span>
                         {ctx.canEdit && (
                           <button onClick={() => onPay({ from: t.fromId, to: t.toId, currency: s.currency, amountCents: t.amountCents })}
-                            className="text-sm font-medium text-marca">Registrar pago</button>
+                            className="py-2 text-sm font-medium text-marca">Registrar pago</button>
                         )}
                       </div>
                       {alias && (
                         <button onClick={() => copy(alias, key)}
                           className="mt-2 flex w-full items-center justify-between rounded-lg bg-stone-100 px-3 py-2 text-left text-sm">
-                          <span className="truncate">Alias/CBU de {to?.name}: <b>{alias}</b></span>
+                          <span className="min-w-0 break-words">Alias/CBU de {to?.name}: <b>{alias}</b></span>
                           <span className="ml-2 shrink-0 font-medium text-marca">{copied === key ? '¡Copiado!' : 'Copiar'}</span>
                         </button>
                       )}

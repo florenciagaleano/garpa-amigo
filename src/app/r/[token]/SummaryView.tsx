@@ -79,7 +79,7 @@ export function SummaryView({ token }: { token: string }) {
                       <span className="min-w-0 break-words text-sm"><b>{t.fromName}</b> le paga a <b>{t.toName}</b></span>
                     </div>
                     <div className="mt-2 flex items-center justify-between">
-                      <span className={`text-xl font-semibold tabular-nums ${done ? 'text-stone-400 line-through' : ''}`}>{formatMoney(t.amount_cents, c.currency)}</span>
+                      <span className={`text-xl font-semibold tabular-nums ${done ? 'text-stone-500 line-through' : ''}`}>{formatMoney(t.amount_cents, c.currency)}</span>
                       {t.status && <span className={`text-sm font-medium ${done ? 'text-a-favor' : 'text-stone-500'}`}>{done ? '✓ Pagada' : 'Pendiente'}</span>}
                     </div>
                     {t.toAlias && !done && <p className="mt-2 break-words rounded-lg bg-stone-100 px-3 py-2 text-sm">Alias/CBU de {t.toName}: <b>{t.toAlias}</b></p>}

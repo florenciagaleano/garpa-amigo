@@ -20,4 +20,4 @@ Lista de 10–15 búsquedas reales en Argentina (ej: "dividir gastos", "anotador
 Lista de 4–6 pantallas a capturar, en orden, con el texto que va encima de cada una.
 
 ## Seguridad de datos (borrador)
-Tabla: qué dato se recolecta, para qué, si se comparte, si es opcional, si se puede borrar. Sacalo del código real (Supabase, PostHog, push, anuncios), no de supuestos. Marcá con ⚠️ lo que Flor tiene que confirmar y agregalo a PENDIENTES.
+Tabla: qué dato se recolecta, para qué, si se comparte, si es opcional, si se puede borrar. Sacalo del código real (Supabase, PostHog, push, anuncios), no de supuestos. Marcá con ⚠️ lo que Flor tiene que confirmar y agregalo a pendientes.

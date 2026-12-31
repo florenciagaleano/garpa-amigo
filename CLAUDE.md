@@ -22,8 +22,12 @@ Next.js 16 (App Router; el middleware se llama `src/proxy.ts`) · TypeScript · 
 npm run typecheck
 npm test          # vitest: lógica (src/**/__tests__) + RLS y seed con PGlite (supabase/tests)
 npm run build
+npm run pantallas # abre cada pantalla en 13 tamaños, de celu de 320 px a monitor de 2560 px (compila solo, con datos inventados)
 ```
-Los tres tienen que pasar antes de pushear. El CI corre además `npm audit` y los tests de la guardia.
+Los cuatro tienen que pasar antes de pushear. El CI corre además `npm audit` y los tests de la guardia.
+
+`npm run pantallas` falla si algo se desliza de costado, queda cortado o tapado, muy chico, con poco contraste, o si la portada en compu parece la del celu. Capturas en `capturas/index.html`.
+Si cambia algo que se ve: **mirá** las capturas de celu y de compu y mostráselas a Flor antes de mergear. Pantalla nueva: sumala a `pantallas/garpa.spec.ts`. No aflojes un control para que pase.
 
 ## Mapa
 - `src/lib/calc/` — reparto, saldos y redondeo de plata. **Lógica crítica: todo cambio con tests.**

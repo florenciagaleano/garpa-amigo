@@ -18,6 +18,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiona
 - El manifest suma `id` fijo y categorías (finanzas, utilidades).
 
 ### Corregido
+- **Nombre del grupo**: en celulares angostos se veía una sola letra; ahora va entero, en su propio renglón.
+- **Saldos**: el alias/CBU se cortaba en todos los celulares.
+- Botones muy chicos para el dedo (volver, cerrar, registrar pago, cambiar, copiar link) y textos grises con poco contraste.
 - **Descargar PDF** ahora descarga en el celular, en vez de abrir el menú de compartir.
 - Algunas pantallas (nuevo grupo, nuevo gasto, personas y saldos) se deslizaban de costado en celulares con la letra agrandada o con nombres largos.
 - En la pantalla del grupo, el botón "Cargar gasto" tapaba los links del pie de página.

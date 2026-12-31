@@ -88,7 +88,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
           <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-stone-300" />
           <div className="flex items-center justify-between">
             <h2 className="min-w-0 break-words text-lg font-semibold">{title}</h2>
-            <button onClick={onClose} className="px-2 text-2xl leading-none text-stone-400" aria-label="Cerrar">×</button>
+            <button onClick={onClose} className="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center text-2xl leading-none text-stone-500" aria-label="Cerrar">×</button>
           </div>
         </div>
         {children}

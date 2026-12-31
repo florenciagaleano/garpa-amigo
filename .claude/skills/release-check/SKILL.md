@@ -9,8 +9,9 @@ Corré cada punto y devolvé una tabla ✅/❌/⚠️ con el detalle. Cualquier 
 
 ## Código (en `../<app>`, rama main actualizada)
 - [ ] `npm ci && npm run typecheck && npm test && npm run build` pasan.
+- [ ] `npm run pantallas` pasa (si la app lo tiene) y miraste las capturas de celu y compu.
 - [ ] `npm audit --omit=dev --audit-level=high` sin hallazgos.
-- [ ] No hay `.skip(` ni `.only(` en tests: `grep -rnE "\.(only|skip)\(" src supabase/tests`.
+- [ ] No hay `.skip(` ni `.only(` en tests: `grep -rnE "\.(only|skip)\(" src supabase/tests pantallas`.
 - [ ] `version` de package.json subió respecto de la última subida (ver `brain/play-console.md`) y CHANGELOG.md tiene la entrada.
 
 ## Web en producción (URL de la app)
