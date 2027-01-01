@@ -34,7 +34,7 @@ jobs:
         run: npm run pantallas
       - name: Guardar las capturas para mirarlas
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: capturas
           path: capturas/
